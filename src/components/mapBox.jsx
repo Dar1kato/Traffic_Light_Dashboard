@@ -1,8 +1,9 @@
 import { useRef, useEffect, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
+import Marker from './marker';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '../styles/map.css';
-
+  
 export default function MapBox() {
     const mapRef = useRef();
     const mapContainerRef = useRef();
@@ -23,7 +24,13 @@ export default function MapBox() {
 
     return (
         <>
-            <div id="map-container" ref={mapContainerRef}></div>
+            <div id="map-container" ref={mapContainerRef}>
+              <Marker
+                map={mapRef.current }
+                coordinates={[-98.2420, 19.02999]}
+                data={{ city: 'Puebla'}}
+              />
+            </div>
         </>
     )
 }
