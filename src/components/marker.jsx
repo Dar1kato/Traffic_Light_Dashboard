@@ -6,34 +6,50 @@ const Marker = ({ map, coordinates, data }) => {
   const markerRef = useRef();
   const markerElementRef = useRef(null);
 
+  // Crea un si no existe
   if (!markerElementRef.current) {
     markerElementRef.current = document.createElement('div');
   }
 
+  // Genera el marcador
   useEffect(() => {
-    if (!map) return;
-    
+  if (!map) return;
+
+  const addMarker = () => {
     markerRef.current = new mapboxgl.Marker({
       element: markerElementRef.current
     })
       .setLngLat(coordinates)
       .addTo(map);
+    };
+
+    if (map.isStyleLoaded()) {
+      addMarker();
+    } else {
+      map.once('styledata', addMarker);
+    }
 
     return () => {
       if (markerRef.current) {
         markerRef.current.remove();
       }
     };
-  }, [map]);
+    }, [map]);
 
   return createPortal(
-    <div className="custom-marker">
-      <span style={{ background: 'red', padding: '4px', color: 'white' }}>
-        {data.city}
-      </span>
-    </div>,
-    markerElementRef.current
-  );
+      <div 
+        className="custom-marker"
+        onClick={(e) => {
+          e.stopPropagation();
+          console.log("Marker click!", data);
+        }}
+      >
+        <span style={{ background: 'red', padding: '4px', color: 'white' }}>
+          {data.city}
+        </span>
+      </div>,
+      markerElementRef.current
+    );
 };
 
 export default Marker;
