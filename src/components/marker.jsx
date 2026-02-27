@@ -43,7 +43,7 @@ const Marker = ({ map, coordinates, data }) => {
           e.stopPropagation();
           console.log("Marker click!", data);
         }}
-      >
+        >
         <span style={{ background: 'red', padding: '4px', color: 'white' }}>
           {data.city}
         </span>
