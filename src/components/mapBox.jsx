@@ -3,7 +3,7 @@ import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '../styles/map.css';
 
-function MapBox() {
+export default function MapBox() {
     const mapRef = useRef();
     const mapContainerRef = useRef();
 
@@ -13,7 +13,7 @@ function MapBox() {
         container: mapContainerRef.current,
         style: "mapbox://styles/mapbox/streets-v11",
         center: [-98.2420, 19.02999],
-        zoom: 15.12
+        zoom: 15.05
       });
 
       return () => {
@@ -27,5 +27,3 @@ function MapBox() {
         </>
     )
 }
-
-export default MapBox;

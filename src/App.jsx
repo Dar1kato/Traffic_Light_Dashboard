@@ -1,12 +1,17 @@
+import { ThemeProvider } from "flowbite-react";
 import MapBox from './components/mapBox'
+import SideMenu from "./components/sideMenu";
+import '../src/App.css'
 
-function App() {
+export default function App() {
   return (
-    <>
-      <MapBox />
-    </>
-      
+    <ThemeProvider>
+      <div className="app-container">
+        <MapBox />
+        <div className="side-menu-overlay">
+          <SideMenu />
+        </div>
+      </div>
+    </ThemeProvider>
   )
 }
-
-export default App
