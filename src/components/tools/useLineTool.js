@@ -20,7 +20,7 @@ export default function useLineTool({ onCommit }) {
     }
 
     const onMouseUp = (pos) => {
-        if (isDrawing.current || !startPos.current) return;
+        if (!isDrawing.current || !startPos.current) return;
 
         const dx = pos.x - startPos.current.x;
         const dy = pos.y - startPos.current.y;

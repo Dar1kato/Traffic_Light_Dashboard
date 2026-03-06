@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Stage, Layer, Rect, Line } from 'react-konva'
 import useLineTool from './tools/useLineTool';
+import useRectTool from './tools/useRectTool';
 
 export default function Canvas() {
     const [activeTool, setActiveTool] = useState('line');
@@ -11,9 +12,11 @@ export default function Canvas() {
     }
 
     const lineTool = useLineTool({ onCommit});
+    const rectTool = useRectTool({ onCommit });
 
     const tools = {
         line: lineTool,
+        rect: rectTool,
     }
     const currentTool = tools[activeTool]
 
@@ -27,7 +30,7 @@ export default function Canvas() {
             <Line key={el.id} points={el.points} stroke="blue" strokeWidth={3} lineCap="round" />
         );
         if (el.type === 'rect') return (
-            <Rect key={el.id} x={el.x} y={el.y} width={el.width} height={el.height} stroke="blue" strokeWidth={3} />
+            <Rect key={el.id} x={el.x} y={el.y} width={el.width} height={el.height} stroke="blue" strokeWidth={3} fill="blue" opacity={0.3} />
         );
     };
 
