@@ -88,7 +88,6 @@ export default function Canvas() {
             <div style={{ position: 'fixed', zIndex: 10, padding: 10, display: 'flex', gap: 8 }}>
                 <button onClick={() => setActiveTool('line')} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
                 <button onClick={() => setActiveTool('rect')} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
-                <button onClick={() => console.log(elements)}>Get Points</button>
                 <button onClick={() => getElementsJSON()}>Guardar</button>
                 <button onClick={() => loadElementsJSON()}>Cargar</button>
             </div>
