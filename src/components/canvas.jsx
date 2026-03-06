@@ -1,116 +1,66 @@
 import { useRef, useState } from 'react'
 import { Stage, Layer, Rect, Line } from 'react-konva'
+import useLineTool from './tools/useLineTool';
 
 export default function Canvas() {
-    const [lines, setLines] = useState([]);
-    const [previewLine, setPreviewLine] = useState(null);
-    const isDrawing = useRef(false);
-    const startPos = useRef(null);
-    const stageRef = useRef(null);
+    const [activeTool, setActiveTool] = useState('line');
+    const [elements, setElements] = useState([]);
 
-    const getPos = (e) => {
-        const stage = e.target.getStage();
-        return stage.getPointerPosition();
+    const onCommit =(element) => {
+        setElements(prev => [...prev, element]);
+    }
+
+    const lineTool = useLineTool({ onCommit});
+
+    const tools = {
+        line: lineTool,
+    }
+    const currentTool = tools[activeTool]
+
+    const getPos = (e) => e.target.getStage().getPointerPosition();
+    const handleMouseDown = (e) => currentTool.onMouseDown(getPos(e));
+    const handleMouseMove = (e) => currentTool.onMouseMove(getPos(e));
+    const handleMouseUp = (e) => currentTool.onMouseUp(getPos(e));
+    
+    const renderElement = (el) => {
+        if (el.type === 'line') return (
+            <Line key={el.id} points={el.points} stroke="blue" strokeWidth={3} lineCap="round" />
+        );
+        if (el.type === 'rect') return (
+            <Rect key={el.id} x={el.x} y={el.y} width={el.width} height={el.height} stroke="blue" strokeWidth={3} />
+        );
     };
 
-    const handleMouseDown = (e) => {
-        // Ignorar click derecho
-        if (e.evt.button !== 0) return;
-
-        isDrawing.current = true;
-        const pos = getPos(e);
-        startPos.current = pos;
-
-        // Iniciar línea de previsualización
-        setPreviewLine({ points: [pos.x, pos.y, pos.x, pos.y] });
-    };
-
-    const handleMouseMove = (e) => {
-        if (!isDrawing.current || !startPos.current) return;
-
-        const pos = getPos(e);
-
-        // Actualizar línea de previsualización
-        setPreviewLine({
-            points: [startPos.current.x, startPos.current.y, pos.x, pos.y]
-        });
-    };
-
-    const handleMouseUp = (e) => {
-        if (!isDrawing.current || !startPos.current) return;
-
-        const pos = getPos(e);
-        const start = startPos.current;
-
-        // Solo guardar si la línea tiene longitud mínima
-        const dx = pos.x - start.x;
-        const dy = pos.y - start.y;
-        const length = Math.sqrt(dx * dx + dy * dy);
-
-        if (length > 5) {
-            setLines(prev => [...prev, {
-                id: Date.now(),
-                points: [start.x, start.y, pos.x, pos.y]
-            }]);
-        }
-
-        // Limpiar estado de dibujo
-        isDrawing.current = false;
-        startPos.current = null;
-        setPreviewLine(null);
+    const renderPreview = (preview) => {
+        if (!preview) return null;
+        if (preview.type === 'line') return (
+            <Line points={preview.points} stroke="blue" strokeWidth={3} dash={[8, 4]} opacity={0.6} />
+        );
+        if (preview.type === 'rect') return (
+            <Rect x={preview.x} y={preview.y} width={preview.width} height={preview.height} stroke="blue" strokeWidth={3} dash={[8, 4]} opacity={0.6} />
+        );
     };
 
     return (
-        <Stage
-            ref={stageRef}
-            width={window.innerWidth}
-            height={window.innerHeight}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-        >
-            <Layer>
-                {/* Elementos existentes */}
-                <Rect
-                    x={100}
-                    y={50}
-                    width={100}
-                    height={100}
-                    fill="red"
-                    shadowBlur={10}
-                    draggable
-                    opacity={0.3}
-                />
-                <Line
-                    points={[100, 200, 400, 200]}
-                    stroke="red"
-                    strokeWidth={3}
-                    draggable
-                />
+        <>
+            {/* Menú provisional */}
+            <div style={{ position: 'fixed', zIndex: 10, padding: 10, display: 'flex', gap: 8 }}>
+                <button onClick={() => setActiveTool('line')} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
+                <button onClick={() => setActiveTool('rect')} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
+            </div>
 
-                {/* Líneas dibujadas */}
-                {lines.map(line => (
-                    <Line
-                        key={line.id}
-                        points={line.points}
-                        stroke="blue"
-                        strokeWidth={3}
-                        lineCap="round"
-                    />
-                ))}
-
-                {/* Línea de previsualización mientras se arrastra */}
-                {previewLine && (
-                    <Line
-                        points={previewLine.points}
-                        stroke="blue"
-                        strokeWidth={3}
-                        lineCap="round"
-                        dash={[8, 4]}
-                        opacity={0.6}
-                    />
-                )}
-            </Layer>
-        </Stage>
+            <Stage
+                width={window.innerWidth}
+                height={window.innerHeight}
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+            >
+                <Layer>
+                    {elements.map(renderElement)}
+                    {renderPreview(currentTool.preview)}
+                </Layer>
+            </Stage>
+        </>
     );
 }
