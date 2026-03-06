@@ -4,8 +4,10 @@ import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
 
 export default function Canvas() {
-    const [activeTool, setActiveTool] = useState('line');   // Herramienta en uso
-    const [elements, setElements] = useState([]);           // Elementos Guardados
+    const [activeTool, setActiveTool] = useState('line');       // Herramienta en uso
+    const [elements, setElements] = useState([]);               // Elementos Guardados
+    const [canMoveElements, setCanMoveElements] = useState(false); 
+    const [canCreateElement, setCanCreateElement] = useState(true);
 
     // Guardar Elementos Creados
     const onCommit =(element) => {
@@ -25,10 +27,24 @@ export default function Canvas() {
     const currentTool = tools[activeTool]
 
     // Funciones de Creación de Elementos
-    const getPos = (e) => e.target.getStage().getPointerPosition();     // Posición del Mouse
-    const handleMouseDown = (e) => currentTool.onMouseDown(getPos(e));  // Evento: Click Abajo
-    const handleMouseMove = (e) => currentTool.onMouseMove(getPos(e));  // Evento: Mover Mouse
-    const handleMouseUp = (e) => currentTool.onMouseUp(getPos(e));      // Evento: Soltar Click
+    
+    // Posición del Mouse
+    const getPos = (e) => e.target.getStage().getPointerPosition();
+
+    // Evento: Click Abajo
+    const handleMouseDown = (e) => { 
+        if (canCreateElement) currentTool.onMouseDown(getPos(e)); 
+    }
+
+    // Evento: Mover Mouse
+    const handleMouseMove = (e) => { 
+        if (canCreateElement) currentTool.onMouseMove(getPos(e)); 
+    }    
+
+    // Evento: Soltar Click
+    const handleMouseUp = (e) => { 
+        if (canCreateElement) currentTool.onMouseUp(getPos(e)); 
+    }
 
     // Gurdar JSON de los Elementos Creados
     const getElementsJSON = () => {
@@ -53,17 +69,17 @@ export default function Canvas() {
         loadElementsJSON()
     }, [])
      */
-    
+
     // Mostrar Elementos
     const renderElement = (el) => {
         // Lineas
         if (el.type === 'line') return (
-            <Line key={el.id} points={el.points} stroke="blue" strokeWidth={3} lineCap="round" />
+            <Line key={el.id} points={el.points} stroke="blue" strokeWidth={3} lineCap="round" draggable={canMoveElements}/>
         );
 
         // Rectángulos
         if (el.type === 'rect') return (
-            <Rect key={el.id} x={el.x} y={el.y} width={el.width} height={el.height} stroke="blue" strokeWidth={3} fill="blue" opacity={0.3} />
+            <Rect key={el.id} x={el.x} y={el.y} width={el.width} height={el.height} stroke="blue" strokeWidth={3} fill="blue" opacity={0.3} draggable={canMoveElements}/>
         );
     };
 
@@ -86,8 +102,10 @@ export default function Canvas() {
         <>
             {/* Menú provisional */}
             <div style={{ position: 'fixed', zIndex: 10, padding: 10, display: 'flex', gap: 8 }}>
-                <button onClick={() => setActiveTool('line')} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
-                <button onClick={() => setActiveTool('rect')} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
+                <button onClick={() => { setActiveTool('line'); setCanCreateElement(true); setCanMoveElements(false); }} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
+                <button onClick={() =>{ setActiveTool('rect'); setCanCreateElement(true); setCanMoveElements(false); }} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
+                <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); }}>Mover</button>
+                <button onClick={() => delteElement()}>Borrar</button>
                 <button onClick={() => getElementsJSON()}>Guardar</button>
                 <button onClick={() => loadElementsJSON()}>Cargar</button>
             </div>
