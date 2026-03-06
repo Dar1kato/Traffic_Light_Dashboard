@@ -26,9 +26,9 @@ export default function useLineTool({ onCommit }) {
         const dy = pos.y - startPos.current.y;
         const length = Math.sqrt(dx * dx + dy * dy);
 
-        if (length > 5) {
+        if (length > 5) {   
             onCommit({
-                id: Date.now(),
+                id: crypto.randomUUID(),
                 type: 'line',
                 points: [startPos.current.x, startPos.current.y, pos.x, pos.y]
             });

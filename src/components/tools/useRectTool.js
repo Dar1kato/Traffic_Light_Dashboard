@@ -25,14 +25,18 @@ export default function useRectTool({ onCommit }) {
     const onMouseUp = (pos) => {
         if (!isDrawing.current || !startPos.current) return;
 
-        onCommit({
-            id: Date.now(),
-            type: 'rect',
-            x: startPos.current.x,
-            y: startPos.current.y,
-            width: pos.x - startPos.current.x,
-            height: pos.y - startPos.current.y,
-        })
+        const area = (pos.x - startPos.current.x) * (pos.y - startPos.current.y);
+
+        if (area > 400 || area < -400) {
+            onCommit({
+                id: crypto.randomUUID(),
+                type: 'rect',
+                x: startPos.current.x,
+                y: startPos.current.y,
+                width: pos.x - startPos.current.x,
+                height: pos.y - startPos.current.y,
+            })
+        }
 
         isDrawing.current = false;
         startPos.current = null;
