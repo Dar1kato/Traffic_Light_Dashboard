@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Stage, Layer, Rect, Line } from 'react-konva'
 import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
+import { shapes } from 'konva/lib/Shape';
 
 export default function Canvas() {
     const [activeTool, setActiveTool] = useState('line');       // Herramienta en uso
     const [elements, setElements] = useState([]);               // Elementos Guardados
     const [canMoveElements, setCanMoveElements] = useState(false); 
     const [canCreateElement, setCanCreateElement] = useState(true);
+    const [canDeleteElement, setCanDeleteElement] = useState(false);
 
     // Guardar Elementos Creados
     const onCommit =(element) => {
@@ -70,16 +72,24 @@ export default function Canvas() {
     }, [])
      */
 
+    const deleteElement = (e) => {
+        if (!canDeleteElement) return;
+
+        const id = e.target.id();
+        const newElements = elements.filter((element) => element.id  !== id);
+        setElements(newElements);
+    }
+
     // Mostrar Elementos
     const renderElement = (el) => {
         // Lineas
         if (el.type === 'line') return (
-            <Line key={el.id} points={el.points} stroke="blue" strokeWidth={3} lineCap="round" draggable={canMoveElements}/>
+            <Line key={el.id} id={el.id} points={el.points} stroke="blue" strokeWidth={3} lineCap="round" draggable={canMoveElements} onClick={deleteElement}/>
         );
 
         // Rectángulos
         if (el.type === 'rect') return (
-            <Rect key={el.id} x={el.x} y={el.y} width={el.width} height={el.height} stroke="blue" strokeWidth={3} fill="blue" opacity={0.3} draggable={canMoveElements}/>
+            <Rect key={el.id} id={el.id} x={el.x} y={el.y} width={el.width} height={el.height} stroke="blue" strokeWidth={3} fill="blue" opacity={0.3} draggable={canMoveElements} onClick={deleteElement}/>
         );
     };
 
@@ -102,10 +112,10 @@ export default function Canvas() {
         <>
             {/* Menú provisional */}
             <div style={{ position: 'fixed', zIndex: 10, padding: 10, display: 'flex', gap: 8 }}>
-                <button onClick={() => { setActiveTool('line'); setCanCreateElement(true); setCanMoveElements(false); }} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
-                <button onClick={() =>{ setActiveTool('rect'); setCanCreateElement(true); setCanMoveElements(false); }} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
-                <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); }}>Mover</button>
-                <button onClick={() => delteElement()}>Borrar</button>
+                <button onClick={() => { setActiveTool('line'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
+                <button onClick={() =>{ setActiveTool('rect'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
+                <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); setCanDeleteElement(false); }}>Mover</button>
+                <button onClick={() => setCanDeleteElement(true)}>Borrar</button>
                 <button onClick={() => getElementsJSON()}>Guardar</button>
                 <button onClick={() => loadElementsJSON()}>Cargar</button>
             </div>
