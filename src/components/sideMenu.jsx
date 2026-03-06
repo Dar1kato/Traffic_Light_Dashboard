@@ -20,7 +20,6 @@ export default function SideMenu() {
           <SidebarItem href="#" icon={HiUser}>
             Users
           </SidebarItem>
-          
         </SidebarItemGroup>
       </SidebarItems>
     </Sidebar>
