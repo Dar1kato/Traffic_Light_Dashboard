@@ -5,19 +5,19 @@ import useRectTool from './tools/useRectTool';
 import { shapes } from 'konva/lib/Shape';
 
 export default function Canvas() {
-    const [activeTool, setActiveTool] = useState('line');       // Herramienta en uso
-    const [elements, setElements] = useState([]);               // Elementos Guardados
-    const [canMoveElements, setCanMoveElements] = useState(false); 
-    const [canCreateElement, setCanCreateElement] = useState(true);
-    const [canDeleteElement, setCanDeleteElement] = useState(false);
+    const [activeTool, setActiveTool] = useState('line');               // Herramienta en uso
+    const [elements, setElements] = useState([]);                       // Elementos Guardados
+    const [canMoveElements, setCanMoveElements] = useState(false);      // Mover Elementos
+    const [canCreateElement, setCanCreateElement] = useState(true);     // Crear Elementos
+    const [canDeleteElement, setCanDeleteElement] = useState(false);    // Borrar Elementos
 
     // Guardar Elementos Creados
     const onCommit =(element) => {
         setElements(prev => [...prev, element]);
     }
 
-    const lineTool = useLineTool({ onCommit});              // Herramienta de Linea
-    const rectTool = useRectTool({ onCommit });             // Herramienta de Rectangulo
+    const lineTool = useLineTool({ onCommit});      // Herramienta de Linea
+    const rectTool = useRectTool({ onCommit });     // Herramienta de Rectangulo
 
     // Diccionario de Herramientas
     const tools = {
@@ -28,25 +28,12 @@ export default function Canvas() {
     // Referencia a Herramienta en Uso
     const currentTool = tools[activeTool]
 
-    // Funciones de Creación de Elementos
-    
-    // Posición del Mouse
-    const getPos = (e) => e.target.getStage().getPointerPosition();
+    //* Funciones de Creación de Elementos
+    const getPos = (e) => e.target.getStage().getPointerPosition();                                 // Posición del Mouse
+    const handleMouseDown = (e) => { if (canCreateElement) currentTool.onMouseDown(getPos(e)); }    // Evento: Click Abajo
+    const handleMouseMove = (e) => {  if (canCreateElement) currentTool.onMouseMove(getPos(e)); }   // Evento: Mover Mouse
+    const handleMouseUp = (e) => { if (canCreateElement) currentTool.onMouseUp(getPos(e)); }        // Evento: Soltar Click
 
-    // Evento: Click Abajo
-    const handleMouseDown = (e) => { 
-        if (canCreateElement) currentTool.onMouseDown(getPos(e)); 
-    }
-
-    // Evento: Mover Mouse
-    const handleMouseMove = (e) => { 
-        if (canCreateElement) currentTool.onMouseMove(getPos(e)); 
-    }    
-
-    // Evento: Soltar Click
-    const handleMouseUp = (e) => { 
-        if (canCreateElement) currentTool.onMouseUp(getPos(e)); 
-    }
 
     // Gurdar JSON de los Elementos Creados
     const getElementsJSON = () => {
@@ -65,13 +52,15 @@ export default function Canvas() {
             })
     }
 
-    //! Cargado Automatico de Elementos
+    //! Cargado Automatico de Elementos - Habilitar
+    //TODO Habilitar cuando haya conexión al servidor
     /**
     useEffect(() => {
         loadElementsJSON()
     }, [])
      */
 
+    // Borrar Elementos
     const deleteElement = (e) => {
         if (!canDeleteElement) return;
 
@@ -84,7 +73,7 @@ export default function Canvas() {
     const renderElement = (el) => {
         // Lineas
         if (el.type === 'line') return (
-            <Line key={el.id} id={el.id} points={el.points} stroke="blue" strokeWidth={3} lineCap="round" draggable={canMoveElements} onClick={deleteElement}/>
+            <Line key={el.id} id={el.id} points={el.points} stroke="blue" strokeWidth={4} lineCap="round" draggable={canMoveElements} onClick={deleteElement}/>
         );
 
         // Rectángulos
