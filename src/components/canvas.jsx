@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Stage, Layer, Rect, Line } from 'react-konva'
 import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
-import { shapes } from 'konva/lib/Shape';
+import '../styles/canvas.css';
 
 export default function Canvas() {
     const [activeTool, setActiveTool] = useState('line');               // Herramienta en uso
@@ -98,9 +98,9 @@ export default function Canvas() {
     };
 
     return (
-        <>
+        <div id='canvas-container'>
             {/* Menú provisional */}
-            <div style={{ position: 'fixed', zIndex: 10, padding: 10, display: 'flex', gap: 8 }}>
+            <div className='tool-menu'>
                 <button onClick={() => { setActiveTool('line'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
                 <button onClick={() =>{ setActiveTool('rect'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
                 <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); setCanDeleteElement(false); }}>Mover</button>
@@ -121,6 +121,6 @@ export default function Canvas() {
                     {renderPreview(currentTool.preview)}
                 </Layer>
             </Stage>
-        </>
+        </div>
     );
 }

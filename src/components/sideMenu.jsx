@@ -1,23 +1,24 @@
 "use client";
 
 import { Sidebar, SidebarItem, SidebarItemGroup, SidebarItems } from "flowbite-react";
-import { HiArrowSmRight, HiChartPie, HiInbox, HiShoppingBag, HiTable, HiUser, HiViewBoards } from "react-icons/hi";
+import { FaMap, FaVideo, FaChartPie, FaGear} from "react-icons/fa6";
+import { Link } from 'react-router-dom';
 
 export default function SideMenu() {
   return (
     <Sidebar aria-label="Default sidebar example">
       <SidebarItems>
         <SidebarItemGroup>
-          <SidebarItem href="#" icon={HiChartPie}>
+          <SidebarItem as={Link} to="/" icon={FaMap}>
             Dashboard
           </SidebarItem>
-          <SidebarItem href="#" icon={HiViewBoards} label="Pro" labelColor="dark">
-            Kanban
+          <SidebarItem as={Link} to="/live" icon={FaVideo}>
+            Video En Vivo
           </SidebarItem>
-          <SidebarItem href="#" icon={HiInbox} label="3">
-            Inbox
+          <SidebarItem as={Link} to="/inbox" icon={FaChartPie}>
+            Estadísticas
           </SidebarItem>
-          <SidebarItem href="#" icon={HiUser}>
+          <SidebarItem as={Link} to="/users" icon={FaGear}>
             Users
           </SidebarItem>
         </SidebarItemGroup>

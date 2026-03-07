@@ -7,8 +7,8 @@ import '../styles/map.css';
 export default function MapBox() {
   const mapRef = useRef();
   const mapContainerRef = useRef();
-  const [mapInstance, setMapInstance] = useState(null); // <-- estado para el mapa
-
+  const [mapInstance, setMapInstance] = useState(null);
+  
   useEffect(() => {
     mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
     mapRef.current = new mapboxgl.Map({
@@ -19,7 +19,7 @@ export default function MapBox() {
     });
 
     mapRef.current.on('load', () => {
-      setMapInstance(mapRef.current); // <-- guarda la instancia cuando está lista
+      setMapInstance(mapRef.current);
     });
 
     return () => {
@@ -29,7 +29,7 @@ export default function MapBox() {
 
   return (
     <div id="map-container" ref={mapContainerRef}>
-      {mapInstance && ( // <-- solo renderiza el Marker cuando el mapa existe
+      {mapInstance && (
         <Marker
           map={mapInstance}
           coordinates={[-98.2420, 19.02999]}
