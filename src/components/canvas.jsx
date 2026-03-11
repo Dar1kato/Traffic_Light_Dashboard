@@ -109,6 +109,8 @@ export default function Canvas() {
                 <button onClick={() => loadElementsJSON()}>Cargar</button>
             </div>
 
+            <video className="background-video" src='../public/test.mp4' autoPlay loop muted />
+
             <Stage
                 width={window.innerWidth}
                 height={window.innerHeight}
