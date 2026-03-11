@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Stage, Layer, Rect, Line } from 'react-konva'
+import { Stage, Layer, Rect, Line, Arrow } from 'react-konva'
 import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
 import '../styles/canvas.css';
@@ -73,7 +73,7 @@ export default function Canvas() {
     const renderElement = (el) => {
         // Lineas
         if (el.type === 'line') return (
-            <Line key={el.id} id={el.id} points={el.points} stroke="blue" strokeWidth={4} lineCap="round" draggable={canMoveElements} onClick={deleteElement}/>
+            <Arrow key={el.id} id={el.id} points={el.points} pointerAtBeginning={true} stroke="blue" strokeWidth={4} lineCap="round" draggable={canMoveElements} onClick={deleteElement}/>
         );
 
         // Rectángulos
@@ -88,7 +88,7 @@ export default function Canvas() {
 
         // Lineas
         if (preview.type === 'line') return (
-            <Line points={preview.points} stroke="blue" strokeWidth={3} dash={[8, 4]} opacity={0.6} />
+            <Arrow points={preview.points} stroke="blue" pointerAtBeginning={true} strokeWidth={3} dash={[8, 4]} opacity={0.6} />
         );
 
         // Rectángulos
