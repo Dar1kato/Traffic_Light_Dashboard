@@ -1,76 +1,35 @@
 [
   {
-    "id": "b6307df6-92c3-49da-ac02-a95a668eb40c",
+    "id": "b87d201b-5910-46b2-807d-8930c0c26dca",
     "class": "line-base",
     "type": "line",
     "points": [
-      1192,
-      415,
-      1375,
-      418
+      1191,
+      473,
+      1393,
+      476
     ]
   },
   {
-    "id": "02e29b85-ae94-4c6f-b400-9e3d5b4abc85",
+    "id": "fed63f28-a130-464a-816d-420c34d051a5",
     "class": "line-base",
     "type": "line",
     "points": [
-      737,
-      391,
-      902,
-      395
+      876,
+      453,
+      1174,
+      465
     ]
   },
   {
-    "id": "0bdc2e87-64e8-44e9-be3d-d7e1522bfd97",
+    "id": "a994d833-3cdf-4e92-a82a-8c1797cbb636",
     "class": "line-base",
     "type": "line",
     "points": [
-      902,
-      395,
-      1060,
-      396
+      712,
+      437,
+      859,
+      444
     ]
-  },
-  {
-    "id": "8d355128-2009-4065-befd-67fef10a7f4a",
-    "class": "line-base",
-    "type": "line",
-    "points": [
-      1061,
-      396,
-      1194,
-      401
-    ]
-  },
-  {
-    "id": "f5bfed52-a63c-4be7-bd20-8f63b8ba89d6",
-    "class": "line-base",
-    "type": "line",
-    "points": [
-      1373,
-      230,
-      1386,
-      353
-    ]
-  },
-  {
-    "id": "9688a105-a63e-441f-8f89-3eac32ac214f",
-    "class": "line-base",
-    "type": "line",
-    "points": [
-      901,
-      235,
-      789,
-      349
-    ]
-  },
-  {
-    "id": "b87117c6-7e3f-48b7-879d-0c949934de30",
-    "type": "rect",
-    "x": 1161,
-    "y": 875,
-    "width": 224,
-    "height": -233
   }
-]
+] 

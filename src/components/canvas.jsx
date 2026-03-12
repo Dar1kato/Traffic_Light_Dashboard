@@ -3,6 +3,7 @@ import { Stage, Layer, Rect, Line, Arrow } from 'react-konva'
 import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
 import '../styles/canvas.css';
+import Konva from 'konva';
 
 export default function Canvas() {
     const [activeTool, setActiveTool] = useState('line');               // Herramienta en uso
@@ -10,11 +11,47 @@ export default function Canvas() {
     const [canMoveElements, setCanMoveElements] = useState(false);      // Mover Elementos
     const [canCreateElement, setCanCreateElement] = useState(true);     // Crear Elementos
     const [canDeleteElement, setCanDeleteElement] = useState(false);    // Borrar Elementos
+    const [collidingIDs, setCollidingIDs] = useState(new Set());        // Detección de Colisiones
+    const [counter, setCounter] = useState(0);
 
     // Guardar Elementos Creados
     const onCommit =(element) => {
         setElements(prev => [...prev, element]);
     }
+
+    useEffect(() => {
+        const lines = elements.filter(el => el.type === 'line');
+        const rects = elements.filter(el => el.type === 'rect');
+
+        const newCollidingIDs = new Set();
+
+        // Calcular bounding box de una línea a partir de sus puntos
+        const getLineBoundingBox = (line) => {
+            const [x1, y1, x2, y2] = line.points;
+            return {
+                x: Math.min(x1, x2),
+                y: Math.min(y1, y2),
+                width: Math.abs(x2 - x1),
+                height: Math.abs(y2 - y1),
+            };
+        };
+
+        rects.forEach(rect => {
+            const rectBox = { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+
+            lines.forEach(line => {
+                const lineBox = getLineBoundingBox(line);
+
+                if (Konva.Util.haveIntersection(rectBox, lineBox)) {
+                    newCollidingIDs.add(line.id);
+                    if (!collidingIDs.has(line.id)) setCounter(counter + 1);
+                }
+            });
+        });
+
+        setCollidingIDs(newCollidingIDs);
+    }, [elements]);
+
 
     const lineTool = useLineTool({ onCommit});      // Herramienta de Linea
     const rectTool = useRectTool({ onCommit });     // Herramienta de Rectangulo
@@ -69,16 +106,48 @@ export default function Canvas() {
         setElements(newElements);
     }
 
+    const updateRect = (e) => {
+        const { x, y } = e.target.position();
+        setElements(prev => prev.map(el => 
+            el.id === e.target.id() ? { ...el, x, y } : el
+        ));
+    }
+
     // Mostrar Elementos
     const renderElement = (el) => {
+        const isColliding = collidingIDs.has(el.id)
+
         // Lineas
         if (el.type === 'line') return (
-            <Arrow key={el.id} id={el.id} points={el.points} pointerAtBeginning={true} stroke="blue" strokeWidth={4} lineCap="round" draggable={canMoveElements} onClick={deleteElement}/>
+            <Arrow 
+                key={el.id} 
+                id={el.id} 
+                points={el.points} 
+                pointerAtBeginning={true} 
+                stroke={isColliding ? 'yellow' : 'blue'} 
+                strokeWidth={4} lineCap="round" 
+                draggable={canMoveElements} 
+                onClick={deleteElement}
+            />
         );
 
         // Rectángulos
         if (el.type === 'rect') return (
-            <Rect key={el.id} id={el.id} x={el.x} y={el.y} width={el.width} height={el.height} stroke="blue" strokeWidth={3} fill="blue" opacity={0.3} draggable={canMoveElements} onClick={deleteElement}/>
+            <Rect 
+                key={el.id} 
+                id={el.id} 
+                x={el.x} 
+                y={el.y} 
+                width={el.width} 
+                height={el.height} 
+                stroke="blue" 
+                strokeWidth={3} 
+                fill="blue" 
+                opacity={0.3} 
+                draggable={canMoveElements} 
+                onClick={deleteElement} 
+                onDragEnd={updateRect}
+            />
         );
     };
 
@@ -88,12 +157,28 @@ export default function Canvas() {
 
         // Lineas
         if (preview.type === 'line') return (
-            <Arrow points={preview.points} stroke="blue" pointerAtBeginning={true} strokeWidth={3} dash={[8, 4]} opacity={0.6} />
+            <Arrow 
+                points={preview.points} 
+                stroke="blue" 
+                pointerAtBeginning={true} 
+                strokeWidth={3} 
+                dash={[8, 4]} 
+                opacity={0.6} 
+            />
         );
 
         // Rectángulos
         if (preview.type === 'rect') return (
-            <Rect x={preview.x} y={preview.y} width={preview.width} height={preview.height} stroke="blue" strokeWidth={3} dash={[8, 4]} opacity={0.6} />
+            <Rect 
+                x={preview.x} 
+                y={preview.y} 
+                width={preview.width} 
+                height={preview.height} 
+                stroke="blue" 
+                strokeWidth={3} 
+                dash={[8, 4]} 
+                opacity={0.6}
+            />
         );
     };
 
@@ -103,10 +188,13 @@ export default function Canvas() {
             <div className='tool-menu'>
                 <button onClick={() => { setActiveTool('line'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
                 <button onClick={() =>{ setActiveTool('rect'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
-                <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); setCanDeleteElement(false); }}>Mover</button>
-                <button onClick={() => setCanDeleteElement(true)}>Borrar</button>
-                <button onClick={() => getElementsJSON()}>Guardar</button>
-                <button onClick={() => loadElementsJSON()}>Cargar</button>
+                <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); setCanDeleteElement(false);}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Mover</button>
+                <button onClick={() => setCanDeleteElement(true)} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Borrar</button>
+                <button onClick={() => { setElements([])}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Limpiar</button>
+                <button onClick={() => getElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Guardar</button>
+                <button onClick={() => loadElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Cargar</button>
+                <br></br>
+                <p>Counter: {counter}</p>
             </div>
 
             <video className="background-video" src='../public/test.mp4' autoPlay loop muted />
