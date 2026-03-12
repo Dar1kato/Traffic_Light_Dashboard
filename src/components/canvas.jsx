@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Stage, Layer, Rect, Line, Arrow } from 'react-konva'
+import { useEffect, useState } from 'react';
+import { Stage, Layer, Rect, Arrow } from 'react-konva';
 import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
 import '../styles/canvas.css';
@@ -11,15 +11,17 @@ export default function Canvas() {
     const [canMoveElements, setCanMoveElements] = useState(false);      // Mover Elementos
     const [canCreateElement, setCanCreateElement] = useState(true);     // Crear Elementos
     const [canDeleteElement, setCanDeleteElement] = useState(false);    // Borrar Elementos
-    const [collidingIDs, setCollidingIDs] = useState(new Set());        // Detección de Colisiones
-    const [counter, setCounter] = useState(0);
+    const [collidingIDs, setCollidingIDs] = useState(new Set());        // Lineas en Colision
+    const [counter, setCounter] = useState(0);                          // Contador de Colisiones Provisional
 
     // Guardar Elementos Creados
     const onCommit =(element) => {
         setElements(prev => [...prev, element]);
     }
 
+    // Detección de Colisiones
     useEffect(() => {
+        // Lineas y Rectangulos
         const lines = elements.filter(el => el.type === 'line');
         const rects = elements.filter(el => el.type === 'rect');
 
@@ -36,12 +38,14 @@ export default function Canvas() {
             };
         };
 
+        // Obtener cada linea y reactagulo
         rects.forEach(rect => {
             const rectBox = { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
 
             lines.forEach(line => {
                 const lineBox = getLineBoundingBox(line);
 
+                //! Método de detección provisional, sugerido mejorar en el futuro
                 if (Konva.Util.haveIntersection(rectBox, lineBox)) {
                     newCollidingIDs.add(line.id);
                     if (!collidingIDs.has(line.id)) setCounter(counter + 1);
@@ -49,6 +53,7 @@ export default function Canvas() {
             });
         });
 
+        // Actualizar lineas en colisión
         setCollidingIDs(newCollidingIDs);
     }, [elements]);
 
