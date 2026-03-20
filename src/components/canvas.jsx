@@ -145,9 +145,9 @@ export default function Canvas() {
                 y={el.y} 
                 width={el.width} 
                 height={el.height} 
-                stroke="blue" 
+                stroke="green" 
                 strokeWidth={3} 
-                fill="blue" 
+                fill="green" 
                 opacity={0.3} 
                 draggable={canMoveElements} 
                 onClick={deleteElement} 
@@ -194,7 +194,7 @@ export default function Canvas() {
                 <button onClick={() => { setActiveTool('line'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
                 <button onClick={() =>{ setActiveTool('rect'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
                 <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); setCanDeleteElement(false);}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Mover</button>
-                <button onClick={() => setCanDeleteElement(true)} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Borrar</button>
+                <button onClick={() => { setCanDeleteElement(true);}} style={{ fontWeight: activeTool === 'move' ? 'bold' : 'normal' }}>Borrar</button>
                 <button onClick={() => { setElements([])}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Limpiar</button>
                 <button onClick={() => getElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Guardar</button>
                 <button onClick={() => loadElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Cargar</button>
@@ -202,8 +202,10 @@ export default function Canvas() {
                 <p>Counter: {counter}</p>
             </div>
 
+            {/* Video */}
             <video className="background-video" src='../public/test.mp4' autoPlay loop muted />
 
+            {/* Area de Dibujo */}
             <Stage
                 width={window.innerWidth}
                 height={window.innerHeight}

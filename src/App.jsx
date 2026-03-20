@@ -1,6 +1,6 @@
 import MapBox from './components/mapBox'
 import SideMenu from "./components/sideMenu";
-import '../src/App.css'
+import '../src/styles/App.css'
 
 export default function App() {
   return (

@@ -1,6 +1,6 @@
 import Canvas from "./components/canvas";
 import SideMenu from "./components/sideMenu";
-import './LiveVideo.css'
+import './styles/LiveVideo.css'
 
 export default function LiveVideo() {
     return (
