@@ -4,6 +4,7 @@ import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
 import '../styles/canvas.css';
 import Konva from 'konva';
+import api from '../api';
 
 export default function Canvas() {
     const [activeTool, setActiveTool] = useState('line');               // Herramienta en uso
@@ -77,30 +78,28 @@ export default function Canvas() {
     const handleMouseUp = (e) => { if (canCreateElement) currentTool.onMouseUp(getPos(e)); }        // Evento: Soltar Click
 
 
-    // Gurdar JSON de los Elementos Creados
-    const getElementsJSON = () => {
-        const json = JSON.stringify(elements, null, 2);
-        console.log(json);
+    // Cargar JSON Desde el Server
+    const loadElementsJSON = async () => {
+        try {
+            const response = await api.get("/lines");
+            setElements(response.data.lines);
+        } catch (error) {
+            console.error("Error Fetching: ", error);
+        }
     }
 
-    // Cargar JSON de los Elementos Creados
-    const loadElementsJSON = () => {
-        fetch("elementsData.json")
-            .then(function(response){
-                return response.json();
-            })
-            .then(function(elementsJSON){
-                setElements(elementsJSON);
-            })
+    // Guardar JSON Creado al Server
+    const saveElementsJSON = async () => {
+        try {
+            await api.delete("/lines");
+            for (const element of elements) {
+                await api.post('/lines', element);
+            }
+            console.log("Guardado exitoso");
+        } catch (error) {
+            console.error("Error Posting: ", error);
+        }
     }
-
-    //! Cargado Automatico de Elementos - Habilitar
-    //TODO Habilitar cuando haya conexión al servidor
-    /**
-    useEffect(() => {
-        loadElementsJSON()
-    }, [])
-     */
 
     // Borrar Elementos
     const deleteElement = (e) => {
@@ -196,7 +195,7 @@ export default function Canvas() {
                 <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); setCanDeleteElement(false);}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Mover</button>
                 <button onClick={() => { setCanDeleteElement(true);}} style={{ fontWeight: activeTool === 'move' ? 'bold' : 'normal' }}>Borrar</button>
                 <button onClick={() => { setElements([])}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Limpiar</button>
-                <button onClick={() => getElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Guardar</button>
+                <button onClick={() => saveElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Guardar</button>
                 <button onClick={() => loadElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Cargar</button>
                 <br></br>
                 <p>Counter: {counter}</p>
