@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Stage, Layer, Rect, Arrow } from 'react-konva';
 import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
@@ -6,6 +7,7 @@ import '../styles/canvas.css';
 import Konva from 'konva';
 
 export default function Canvas() {
+    const [searchParams] = useSearchParams();
     const [activeTool, setActiveTool] = useState('line');               // Herramienta en uso
     const [elements, setElements] = useState([]);                       // Elementos Guardados
     const [canMoveElements, setCanMoveElements] = useState(false);      // Mover Elementos
@@ -13,6 +15,17 @@ export default function Canvas() {
     const [canDeleteElement, setCanDeleteElement] = useState(false);    // Borrar Elementos
     const [collidingIDs, setCollidingIDs] = useState(new Set());        // Lineas en Colision
     const [counter, setCounter] = useState(0);                          // Contador de Colisiones Provisional
+
+    // URLs de video por ID
+    const URLS = [
+        "https://www.youtube.com/embed/mp3RS0y77tY?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&playsinline=1&loop=1",
+        "https://www.youtube.com/embed/IcvugJWPXz8?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&playsinline=1&loop=1",
+        "https://www.youtube.com/embed/6dp-bvQ7RWo?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&playsinline=1&loop=1&playlist=6dp-bvQ7RWo",
+    ];
+
+    // Obtener ID del query param y seleccionar URL
+    const videoId = searchParams.get('id') || '0'; // Default a 0 si no hay param
+    const currentVideoUrl = URLS[parseInt(videoId)] || URLS[0];
 
     // Guardar Elementos Creados
     const onCommit =(element) => {
@@ -198,12 +211,22 @@ export default function Canvas() {
                 <button onClick={() => { setElements([])}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Limpiar</button>
                 <button onClick={() => getElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Guardar</button>
                 <button onClick={() => loadElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Cargar</button>
-                <br></br>
+                <br/>
                 <p>Counter: {counter}</p>
             </div>
 
             {/* Video */}
-            <video className="background-video" src='../public/test.mp4' autoPlay loop muted />
+            <div className="pointer-events-none absolute left-64 right-0 top-4 z-0 aspect-video overflow-hidden rounded-md">
+                <iframe
+                    className="h-full w-full border-0"
+                    src={currentVideoUrl}
+                    title={`Video ${videoId}`}
+                    frameBorder="0"
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    allowFullScreen={false}
+                    tabIndex={-1}
+                />
+            </div>
 
             {/* Area de Dibujo */}
             <Stage

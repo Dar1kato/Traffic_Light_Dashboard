@@ -1,8 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import mapboxgl from 'mapbox-gl';
+import {useNavigate} from 'react-router-dom';
 
-const Marker = ({ map, coordinates, data }) => {
+const Marker = ({ map, data }) => {
+  const navigate = useNavigate();
   const markerRef = useRef();
   const markerElementRef = useRef(null);
 
@@ -13,13 +15,13 @@ const Marker = ({ map, coordinates, data }) => {
 
   // Genera el marcador
   useEffect(() => {
-  if (!map) return;
+    if (!map) return;
 
-  const addMarker = () => {
-    markerRef.current = new mapboxgl.Marker({
-      element: markerElementRef.current
-    })
-      .setLngLat(coordinates)
+    const addMarker = () => {
+      markerRef.current = new mapboxgl.Marker({
+        element: markerElementRef.current
+      })
+      .setLngLat(data.coordinates)
       .addTo(map);
     };
 
@@ -34,17 +36,18 @@ const Marker = ({ map, coordinates, data }) => {
         markerRef.current.remove();
       }
     };
-    }, [map]);
+  }, [map]);
 
   return createPortal(
-      <div 
-        className="custom-marker"
+      <div
+        className='cursor-pointer'
         onClick={(e) => {
           e.stopPropagation();
-          console.log("Marker click!", data);
+          console.log("Marker click!", data.city);
+          navigate(`/live?id=${data.id}`);
         }}
-        >
-        <span style={{ background: 'red', padding: '4px', color: 'white' }}>
+      >
+        <span className='bg-red-700 rounded-sm p-1 text-white'>
           {data.city}
         </span>
       </div>,

@@ -9,6 +9,12 @@ export default function MapBox() {
   const mapContainerRef = useRef();
   const [mapInstance, setMapInstance] = useState(null);
   
+  const MARKERS = [
+    { id: 0, coordinates: [-98.2420, 19.02999], city: 'Puebla' },
+    { id: 1, coordinates: [-98.2500, 19.03000], city: 'Chihuahua' },
+    { id: 2, coordinates: [-98.2450, 19.02800], city: 'Tokyo' },
+  ]
+
   useEffect(() => {
     mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
     mapRef.current = new mapboxgl.Map({
@@ -29,13 +35,14 @@ export default function MapBox() {
 
   return (
     <div id="map-container" ref={mapContainerRef}>
-      {mapInstance && (
-        <Marker
-          map={mapInstance}
-          coordinates={[-98.2420, 19.02999]}
-          data={{ city: 'Puebla' }}
-        />
-      )}
+      {mapInstance &&
+        MARKERS.map((marker, index) => (
+          <Marker
+            key={`${marker.city}-${index}`}
+            map={mapInstance}
+            data={marker}
+          />
+        ))}
     </div>
   )
 }
