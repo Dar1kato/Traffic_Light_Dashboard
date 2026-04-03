@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Stage, Layer, Rect, Arrow } from 'react-konva';
+import { Stage, Layer, Rect, Arrow, Line } from 'react-konva';
 import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
+import usePolyTool from './tools/usePolyTool';
 import '../styles/canvas.css';
 import Konva from 'konva';
 
@@ -21,7 +22,7 @@ export default function Canvas() {
 
     // Detección de Colisiones
     useEffect(() => {
-        // Lineas y Rectangulos
+        // Lineas, Rectangulos y Poligonos
         const lines = elements.filter(el => el.type === 'line');
         const rects = elements.filter(el => el.type === 'rect');
 
@@ -57,14 +58,15 @@ export default function Canvas() {
         setCollidingIDs(newCollidingIDs);
     }, [elements]);
 
-
-    const lineTool = useLineTool({ onCommit});      // Herramienta de Linea
+    const lineTool = useLineTool({ onCommit });      // Herramienta de Linea
     const rectTool = useRectTool({ onCommit });     // Herramienta de Rectangulo
+    const polyTool = usePolyTool({ onCommit });
 
     // Diccionario de Herramientas
     const tools = {
         line: lineTool,
         rect: rectTool,
+        poly: polyTool,
     }
 
     // Referencia a Herramienta en Uso
@@ -154,6 +156,20 @@ export default function Canvas() {
                 onDragEnd={updateRect}
             />
         );
+
+        if (el.type === 'poly') return (
+            <Line 
+                key={el.id}
+                id={el.id}
+                points={el.points}
+                fill="grey"
+                stroke="grey"
+                opacity={0.6}
+                draggable={canMoveElements}
+                onClick={deleteElement}
+                closed
+            />
+        )
     };
 
     // Mostrar Preview de Elementos
@@ -185,6 +201,15 @@ export default function Canvas() {
                 opacity={0.6}
             />
         );
+
+        if (preview.type === 'poly-preview') return (
+            <Line 
+                points={preview.points}
+                stroke="black"
+                dash={[8, 4]}
+                strokeWidth={5}
+            />
+        )
     };
 
     return (
@@ -192,9 +217,10 @@ export default function Canvas() {
             {/* Menú provisional */}
             <div className='tool-menu'>
                 <button onClick={() => { setActiveTool('line'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
-                <button onClick={() =>{ setActiveTool('rect'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
-                <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); setCanDeleteElement(false);}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Mover</button>
-                <button onClick={() => { setCanDeleteElement(true);}} style={{ fontWeight: activeTool === 'move' ? 'bold' : 'normal' }}>Borrar</button>
+                <button onClick={() => { setActiveTool('rect'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
+                <button onClick={() => { setActiveTool('poly'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'poly' ? 'bold' : 'normal' }}>Poligono</button>
+                <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Mover</button>
+                <button onClick={() => { setCanDeleteElement(true); setCanCreateElement(false); setCanMoveElements(false); }} style={{ fontWeight: activeTool === 'move' ? 'bold' : 'normal' }}>Borrar</button>
                 <button onClick={() => { setElements([])}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Limpiar</button>
                 <button onClick={() => getElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Guardar</button>
                 <button onClick={() => loadElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Cargar</button>
