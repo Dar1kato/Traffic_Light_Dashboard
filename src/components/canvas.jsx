@@ -20,7 +20,7 @@ export default function Canvas() {
         setElements(prev => [...prev, element]);
     }
 
-    // Detección de Colisiones
+    //! Detección de Colisiones - SSimular Bounding Boxes
     useEffect(() => {
         // Lineas, Rectangulos y Poligonos
         const lines = elements.filter(el => el.type === 'line');
@@ -58,9 +58,9 @@ export default function Canvas() {
         setCollidingIDs(newCollidingIDs);
     }, [elements]);
 
-    const lineTool = useLineTool({ onCommit });      // Herramienta de Linea
+    const lineTool = useLineTool({ onCommit });     // Herramienta de Linea
     const rectTool = useRectTool({ onCommit });     // Herramienta de Rectangulo
-    const polyTool = usePolyTool({ onCommit });
+    const polyTool = usePolyTool({ onCommit });     // Herramienta de Poligono
 
     // Diccionario de Herramientas
     const tools = {
@@ -113,6 +113,7 @@ export default function Canvas() {
         setElements(newElements);
     }
 
+    //! Movimiento de Rectangulos - Simular Bounding Boxes
     const updateRect = (e) => {
         const { x, y } = e.target.position();
         setElements(prev => prev.map(el => 
@@ -122,7 +123,8 @@ export default function Canvas() {
 
     // Mostrar Elementos
     const renderElement = (el) => {
-        const isColliding = collidingIDs.has(el.id)
+        // TODO: Mejorar las condiciones de coloreado para elementos a borrar
+        const isColliding = collidingIDs.has(el.id);
 
         // Lineas
         if (el.type === 'line') return (
@@ -131,7 +133,7 @@ export default function Canvas() {
                 id={el.id} 
                 points={el.points} 
                 pointerAtBeginning={true} 
-                stroke={isColliding ? 'yellow' : 'blue'} 
+                stroke="blue" 
                 strokeWidth={4} lineCap="round" 
                 draggable={canMoveElements} 
                 onClick={deleteElement}
@@ -147,13 +149,15 @@ export default function Canvas() {
                 y={el.y} 
                 width={el.width} 
                 height={el.height} 
-                stroke="green" 
+                stroke="green"
                 strokeWidth={3} 
-                fill="green" 
+                fill="green"
                 opacity={0.3} 
                 draggable={canMoveElements} 
                 onClick={deleteElement} 
                 onDragEnd={updateRect}
+                onMouseEnter={() => setHoveredID(el.id)}
+                onMouseLeave={() => setHoveredID(null)}
             />
         );
 
@@ -162,8 +166,8 @@ export default function Canvas() {
                 key={el.id}
                 id={el.id}
                 points={el.points}
-                fill="grey"
-                stroke="grey"
+                fill="dark-grey"
+                stroke="dark-grey"
                 opacity={0.6}
                 draggable={canMoveElements}
                 onClick={deleteElement}
