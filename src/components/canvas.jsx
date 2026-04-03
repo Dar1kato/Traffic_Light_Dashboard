@@ -15,12 +15,27 @@ export default function Canvas() {
     const [collidingIDs, setCollidingIDs] = useState(new Set());        // Lineas en Colision
     const [counter, setCounter] = useState(0);                          // Contador de Colisiones Provisional
 
+
+    const lineTool = useLineTool({ onCommit });     // Herramienta de Linea
+    const rectTool = useRectTool({ onCommit });     // Herramienta de Rectangulo
+    const polyTool = usePolyTool({ onCommit });     // Herramienta de Poligono
+
+
+    // Diccionario de Herramientas
+    const tools = {
+        line: lineTool,
+        rect: rectTool,
+        poly: polyTool,
+    }
+
+    const currentTool = tools[activeTool]           // Referencia a Herramienta en Uso
+
     // Guardar Elementos Creados
     const onCommit =(element) => {
         setElements(prev => [...prev, element]);
     }
 
-    //! Detección de Colisiones - SSimular Bounding Boxes
+    //! Detección de Colisiones - Simular Bounding Boxes
     useEffect(() => {
         // Lineas, Rectangulos y Poligonos
         const lines = elements.filter(el => el.type === 'line');
@@ -58,21 +73,16 @@ export default function Canvas() {
         setCollidingIDs(newCollidingIDs);
     }, [elements]);
 
-    const lineTool = useLineTool({ onCommit });     // Herramienta de Linea
-    const rectTool = useRectTool({ onCommit });     // Herramienta de Rectangulo
-    const polyTool = usePolyTool({ onCommit });     // Herramienta de Poligono
-
-    // Diccionario de Herramientas
-    const tools = {
-        line: lineTool,
-        rect: rectTool,
-        poly: polyTool,
+   //! Movimiento de Rectangulos - Simular Bounding Boxes
+    const updateRect = (e) => {
+        const { x, y } = e.target.position();
+        setElements(prev => prev.map(el => 
+            el.id === e.target.id() ? { ...el, x, y } : el
+        ));
     }
 
-    // Referencia a Herramienta en Uso
-    const currentTool = tools[activeTool]
 
-    //* Funciones de Creación de Elementos
+    // Funciones de Creación de Elementos
     const getPos = (e) => e.target.getStage().getPointerPosition();                                 // Posición del Mouse
     const handleMouseDown = (e) => { if (canCreateElement) currentTool.onMouseDown(getPos(e)); }    // Evento: Click Abajo
     const handleMouseMove = (e) => {  if (canCreateElement) currentTool.onMouseMove(getPos(e)); }   // Evento: Mover Mouse
@@ -112,15 +122,7 @@ export default function Canvas() {
         const newElements = elements.filter((element) => element.id  !== id);
         setElements(newElements);
     }
-
-    //! Movimiento de Rectangulos - Simular Bounding Boxes
-    const updateRect = (e) => {
-        const { x, y } = e.target.position();
-        setElements(prev => prev.map(el => 
-            el.id === e.target.id() ? { ...el, x, y } : el
-        ));
-    }
-
+ 
     // Mostrar Elementos
     const renderElement = (el) => {
         // TODO: Mejorar las condiciones de coloreado para elementos a borrar
@@ -206,6 +208,7 @@ export default function Canvas() {
             />
         );
 
+        // Poligonos
         if (preview.type === 'poly-preview') return (
             <Line 
                 points={preview.points}
