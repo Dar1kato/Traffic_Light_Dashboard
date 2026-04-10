@@ -15,6 +15,10 @@ export default function Canvas() {
     const [collidingIDs, setCollidingIDs] = useState(new Set());        // Lineas en Colision
     const [counter, setCounter] = useState(0);                          // Contador de Colisiones Provisional
 
+// Guardar Elementos Creados
+    const onCommit =(element) => {
+        setElements(prev => [...prev, element]);
+    }
 
     const lineTool = useLineTool({ onCommit });     // Herramienta de Linea
     const rectTool = useRectTool({ onCommit });     // Herramienta de Rectangulo
@@ -30,11 +34,7 @@ export default function Canvas() {
 
     const currentTool = tools[activeTool]           // Referencia a Herramienta en Uso
 
-    // Guardar Elementos Creados
-    const onCommit =(element) => {
-        setElements(prev => [...prev, element]);
-    }
-
+    
     //! Detección de Colisiones - Simular Bounding Boxes
     useEffect(() => {
         // Lineas, Rectangulos y Poligonos
