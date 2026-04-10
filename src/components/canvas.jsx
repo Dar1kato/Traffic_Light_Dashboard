@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Konva from 'konva';
 import { Stage, Layer, Rect, Arrow } from 'react-konva';
@@ -15,6 +15,8 @@ export default function Canvas() {
     const [canDeleteElement, setCanDeleteElement] = useState(false);    // Borrar Elementos
     const [collidingIDs, setCollidingIDs] = useState(new Set());        // Lineas en Colision
     const [counter, setCounter] = useState(0);                          // Contador de Colisiones Provisional
+    const [videoStats, setVideoStats] = useState({ width: 0, height: 0, pixels: 0 });
+    const videoContainerRef = useRef(null);
 
     // URLs de video por ID
     const URLS = [
@@ -23,9 +25,42 @@ export default function Canvas() {
         "https://www.youtube.com/embed/6dp-bvQ7RWo?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&playsinline=1&loop=1&playlist=6dp-bvQ7RWo",
     ];
 
+    const VIDEO_META = [
+        { fps: 30 },
+        { fps: 30 },
+        { fps: 30 },
+    ];
+
     // Obtener ID del query param y seleccionar URL
     const videoId = searchParams.get('id') || '0'; // Default a 0 si no hay param
-    const currentVideoUrl = URLS[parseInt(videoId)] || URLS[0];
+    const parsedVideoId = Number.parseInt(videoId, 10);
+    const safeVideoId = Number.isNaN(parsedVideoId) ? 0 : parsedVideoId;
+    const currentVideoUrl = URLS[safeVideoId] || URLS[0];
+    const currentVideoMeta = VIDEO_META[safeVideoId] || { fps: 'N/D' };
+
+    useEffect(() => {
+        if (!videoContainerRef.current) return;
+
+        const updateStats = () => {
+            const { clientWidth, clientHeight } = videoContainerRef.current;
+            const width = Math.round(clientWidth);
+            const height = Math.round(clientHeight);
+            setVideoStats({
+                width,
+                height,
+                pixels: width && height ? width * height : 0,
+            });
+        };
+
+        updateStats();
+
+        const resizeObserver = new ResizeObserver(updateStats);
+        resizeObserver.observe(videoContainerRef.current);
+
+        return () => {
+            resizeObserver.disconnect();
+        };
+    }, []);
 
     // Guardar Elementos Creados
     const onCommit =(element) => {
@@ -264,15 +299,52 @@ export default function Canvas() {
             </div>
 
             {/* Video */}
-            <div className="absolute left-64 right-0 top-4 z-0 aspect-video overflow-hidden rounded-md">
-                <iframe
-                    className="h-full w-full"
-                    src={currentVideoUrl}
-                    title={`Video ${videoId}`}
-                    allow="encrypted-media; picture-in-picture"
-                    allowFullScreen={false}
-                    tabIndex={-1}
-                />
+            <div className="absolute left-64 right-4 top-4 z-0">
+                <div className="grid gap-3">
+                    <div
+                        ref={videoContainerRef}
+                        className="aspect-video overflow-hidden rounded-lg bg-black ring-1 ring-black/10 shadow-lg"
+                    >
+                        <iframe
+                            className="h-full w-full"
+                            src={currentVideoUrl}
+                            title={`Video ${videoId}`}
+                            allow="encrypted-media; picture-in-picture"
+                            allowFullScreen={false}
+                            tabIndex={-1}
+                        />
+                    </div>
+
+                    <div className="rounded-lg bg-white/90 px-4 py-3 text-slate-900 shadow-lg ring-1 ring-black/5 backdrop-blur">
+                        <div className="text-[11px] uppercase tracking-[0.3em] text-slate-500">
+                            Video info
+                        </div>
+                        <div className="mt-2 grid grid-cols-2 gap-y-1 text-sm">
+                            <span className="text-slate-500">Resolucion</span>
+                            <span className="font-semibold">
+                                {videoStats.width && videoStats.height
+                                    ? `${videoStats.width} x ${videoStats.height}`
+                                    : '--'}
+                            </span>
+                            <span className="text-slate-500">Pixeles</span>
+                            <span className="font-semibold">
+                                {videoStats.width && videoStats.height
+                                    ? videoStats.pixels.toLocaleString()
+                                    : '--'}
+                            </span>
+                            <span className="text-slate-500">FPS</span>
+                            <span className="font-semibold">
+                                {currentVideoMeta.fps ?? 'N/D'}
+                            </span>
+                            <span className="text-slate-500">Aspecto</span>
+                            <span className="font-semibold">
+                                {videoStats.width && videoStats.height
+                                    ? (videoStats.width / videoStats.height).toFixed(2)
+                                    : '--'}
+                            </span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             {/* Area de Dibujo */}

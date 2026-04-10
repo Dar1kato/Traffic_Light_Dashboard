@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import mapboxgl from 'mapbox-gl';
 import {useNavigate} from 'react-router-dom';
 
-const Marker = ({ map, data }) => {
+const Marker = ({ map, data, onRename }) => {
   const navigate = useNavigate();
   const markerRef = useRef();
   const markerElementRef = useRef(null);
@@ -43,7 +43,17 @@ const Marker = ({ map, data }) => {
         className='cursor-pointer'
         onClick={(e) => {
           e.stopPropagation();
-          console.log("Marker click!", data.city);
+          if (e.shiftKey) {
+            const inputName = window.prompt('Nuevo nombre', data.city);
+            const nextName = inputName && inputName.trim() ? inputName.trim() : null;
+
+            if (nextName && onRename) {
+              onRename(data.id, nextName);
+            }
+
+            return;
+          }
+
           navigate(`/live?id=${data.id}`);
         }}
       >
