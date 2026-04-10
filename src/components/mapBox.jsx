@@ -34,7 +34,10 @@ export default function MapBox() {
   }, [])
 
   return (
-    <div id="map-container" ref={mapContainerRef}>
+    <div 
+      className='w-dvw h-dvh '
+      ref={mapContainerRef}
+    >
       {mapInstance &&
         MARKERS.map((marker, index) => (
           <Marker

@@ -6,9 +6,8 @@ export default function App() {
   return (
     <>
       <div className="app-container">
-        <div className="side-menu-overlay">
-          <SideMenu />
-        </div>
+        <SideMenu />
+        
         <MapBox />
       </div>
     </>

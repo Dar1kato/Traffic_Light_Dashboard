@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import Konva from 'konva';
 import { Stage, Layer, Rect, Arrow } from 'react-konva';
+
 import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
-import '../styles/canvas.css';
-import Konva from 'konva';
 
 export default function Canvas() {
     const [searchParams] = useSearchParams();
@@ -201,28 +201,75 @@ export default function Canvas() {
     };
 
     return (
-        <div id='canvas-container'>
+        <div id='canvas-container' className='bg-gray-300'>
             {/* Menú provisional */}
-            <div className='tool-menu'>
-                <button onClick={() => { setActiveTool('line'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
-                <button onClick={() =>{ setActiveTool('rect'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
-                <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); setCanDeleteElement(false);}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Mover</button>
-                <button onClick={() => { setCanDeleteElement(true);}} style={{ fontWeight: activeTool === 'move' ? 'bold' : 'normal' }}>Borrar</button>
-                <button onClick={() => { setElements([])}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Limpiar</button>
-                <button onClick={() => getElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Guardar</button>
-                <button onClick={() => loadElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Cargar</button>
-                <br/>
-                <p>Counter: {counter}</p>
+            <div className="gap-2 flex flex-col absolute right-4 top-6 z-10">
+                <button 
+                    onClick={() => { 
+                        setActiveTool('line'); 
+                        setCanCreateElement(true); 
+                        setCanMoveElements(false); 
+                        setCanDeleteElement(false); 
+                    }} 
+                    style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}
+                >
+                    Línea
+                </button>
+                <button 
+                    onClick={() =>{ 
+                        setActiveTool('rect'); 
+                        setCanCreateElement(true); 
+                        setCanMoveElements(false); 
+                        setCanDeleteElement(false); 
+                    }} 
+                    style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}
+                >
+                    Rectángulo
+                </button>
+                <button 
+                    onClick={() => {
+                        setCanCreateElement(false); 
+                        setCanMoveElements(true); 
+                        setCanDeleteElement(false);
+                    }} 
+                    style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}
+                >
+                    Mover
+                </button>
+                <button 
+                    onClick={() => setCanDeleteElement(true)}
+                    style={{ fontWeight: activeTool === 'move' ? 'bold' : 'normal'}}
+                >
+                    Borrar
+                </button>
+                <button 
+                    onClick={() => setElements([])} 
+                    style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}
+                >
+                    Limpiar
+                </button>
+                <button 
+                    onClick={() => getElementsJSON()} 
+                    style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}
+                >
+                    Guardar
+                </button>
+                <button 
+                    onClick={() => loadElementsJSON()} 
+                    style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}
+                >
+                    Cargar
+                </button>
+                <p className='mt-6'>Counter: {counter}</p>
             </div>
 
             {/* Video */}
-            <div className="pointer-events-none absolute left-64 right-0 top-4 z-0 aspect-video overflow-hidden rounded-md">
+            <div className="absolute left-64 right-0 top-4 z-0 aspect-video overflow-hidden rounded-md">
                 <iframe
-                    className="h-full w-full border-0"
+                    className="h-full w-full"
                     src={currentVideoUrl}
                     title={`Video ${videoId}`}
-                    frameBorder="0"
-                    allow="autoplay; encrypted-media; picture-in-picture"
+                    allow="encrypted-media; picture-in-picture"
                     allowFullScreen={false}
                     tabIndex={-1}
                 />
