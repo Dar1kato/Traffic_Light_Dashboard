@@ -219,10 +219,9 @@ export default function Canvas() {
             y={box.y}
             width={box.width}
             height={box.height}
-            stroke="red"
-            strokeWidth={2}
-            fill="red"
-            opacity={0.3}
+            stroke="blue"
+            strokeWidth={4}
+            fill="transparent"
             listening={false} // No interactivas: no bloquean eventos del canvas
         />
     );
