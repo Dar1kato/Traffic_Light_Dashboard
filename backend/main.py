@@ -26,7 +26,6 @@ class BoundingBoxes(BaseModel):
     boxes: List[Element]
 
 
-#-----     API     -----#
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     asyncio.create_task(simulation_loop())
@@ -48,7 +47,7 @@ memory_db = {
     "boxes": [],
 }
 
-# Manejo de clientes WebSocket conectados
+# ── Manejo del Web Socket ─────────────────────────────────────────────────────
 class ConnectionManager:
     def __init__(self):
         self.active_connections: List[WebSocket] = []
@@ -93,10 +92,6 @@ def get_bounding_boxes():
 #! Endpoint temporal: será usado por YOLO en el futuro
 @app.post("/bounding_boxes", response_model=BoundingBoxes)
 async def receive_bounding_boxes(payload: BoundingBoxes):
-    """
-    Endpoint para recibir bounding boxes desde un proceso externo (ej. YOLO).
-    Reemplaza las boxes en memoria y las transmite a todos los clientes WebSocket conectados.
-    """
     memory_db["boxes"] = payload.boxes
     boxes_serialized = [
         box.model_dump(by_alias=True) for box in payload.boxes
@@ -129,14 +124,13 @@ CANVAS_W = 1280
 CANVAS_H = 720
 
 OFFSET = 200
-# Posición fija X y tamaño de la box simulada
 SIM_BOX_W = 120
 SIM_BOX_H = 80
-SIM_BOX_X = (CANVAS_W // 2 - SIM_BOX_W // 2) # Centrada horizontalmente
-SIM_SPEED1 = 6                                 # Píxeles por frame
+SIM_BOX_X = (CANVAS_W // 2 - SIM_BOX_W // 2)    # Centrada horizontalmente
+SIM_SPEED1 = 6                                  # Píxeles por frame
 SIM_SPEED2 = 4
 SIM_SPEED3 = 5
-SIM_FPS   = 30                                 # Frames por segundo
+SIM_FPS   = 30                                  # Frames por segundo
 
 async def simulation_loop():
     y1 = 0.0
