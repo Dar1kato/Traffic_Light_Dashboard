@@ -128,37 +128,67 @@ async def websocket_bounding_boxes(websocket: WebSocket):
 CANVAS_W = 1280
 CANVAS_H = 720
 
+OFFSET = 200
 # Posición fija X y tamaño de la box simulada
 SIM_BOX_W = 120
 SIM_BOX_H = 80
-SIM_BOX_X = CANVAS_W // 2 - SIM_BOX_W // 2   # Centrada horizontalmente
-SIM_SPEED = 4                                  # Píxeles por frame
+SIM_BOX_X = (CANVAS_W // 2 - SIM_BOX_W // 2) # Centrada horizontalmente
+SIM_SPEED1 = 6                                 # Píxeles por frame
+SIM_SPEED2 = 4
+SIM_SPEED3 = 5
 SIM_FPS   = 30                                 # Frames por segundo
 
 async def simulation_loop():
-    y = 0.0
-    box = Element(**{
+    y1 = 0.0
+    box1 = Element(**{
         "id":    "sim-box-0",
         "class": "bbox",
         "type":  "rect",
-        "x":     float(SIM_BOX_X),
-        "y":     y,
+        "x":     float(SIM_BOX_X + OFFSET),
+        "y":     y1,
+        "width": float(SIM_BOX_W),
+        "height": float(SIM_BOX_H),
+    })
+    
+    y2 = 0.0
+    box2 = Element(**{
+        "id":    "sim-box-0",
+        "class": "bbox",
+        "type":  "rect",
+        "x":     float(SIM_BOX_X + OFFSET * 2),
+        "y":     y2,
+        "width": float(SIM_BOX_W),
+        "height": float(SIM_BOX_H),
+    })
+    
+    y3 = 0.0
+    box3 = Element(**{
+        "id":    "sim-box-0",
+        "class": "bbox",
+        "type":  "rect",
+        "x":     float(SIM_BOX_X + OFFSET * 3),
+        "y":     y3,
         "width": float(SIM_BOX_W),
         "height": float(SIM_BOX_H),
     })
 
     while True:
-        y += SIM_SPEED
-        if y > CANVAS_H:
-            y = -SIM_BOX_H
+        y1 += SIM_SPEED1
+        y2 += SIM_SPEED2
+        y3 += SIM_SPEED3
+        
+        if y1 > CANVAS_H: y1 = -SIM_BOX_H
+        if y2 > CANVAS_H: y2 = -SIM_BOX_H
+        if y3 > CANVAS_H: y3 = -SIM_BOX_H
+            
+        box1.y = y1
+        box2.y = y2
+        box3.y = y3
+        
+        memory_db["boxes"] = [box1, box2]
 
-        box.y = y
-        memory_db["boxes"] = [box]
-
-        await manager.broadcast({"boxes": [box.model_dump(by_alias=True)]})
+        await manager.broadcast({"boxes": [box1.model_dump(by_alias=True), box2.model_dump(by_alias=True), box3.model_dump(by_alias=True)]})
         await asyncio.sleep(1 / SIM_FPS)
-
-
 
 if __name__ == "__main__":
     uvicorn.run(app="main:app", host="0.0.0.0", port=8000, reload=True)
