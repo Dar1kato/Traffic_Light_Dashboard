@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Stage, Layer, Rect, Arrow } from 'react-konva';
 import useLineTool from '../hooks/useLineTool';
 import useRectTool from '../hooks/useRectTool';
@@ -6,14 +6,68 @@ import '../styles/canvas.css';
 import Konva from 'konva';
 import api from '../api/api';
 
+const WS_URL = 'ws://localhost:8000/ws/bounding_boxes';
+
 export default function Canvas() {
     const [activeTool, setActiveTool] = useState('line');               // Herramienta en uso
     const [elements, setElements] = useState([]);                       // Elementos Guardados
+    const [boundingBoxes, setBoundingBoxes] = useState([]);
     const [canMoveElements, setCanMoveElements] = useState(false);      // Mover Elementos
     const [canCreateElement, setCanCreateElement] = useState(true);     // Crear Elementos
     const [canDeleteElement, setCanDeleteElement] = useState(false);    // Borrar Elementos
     const [collidingIDs, setCollidingIDs] = useState(new Set());        // Lineas en Colision
     const [counter, setCounter] = useState(0);                          // Contador de Colisiones Provisional
+    const [wsStatus, setWsStatus] = useState("disconnected");           // Estado del websocket
+
+    // WebSocket
+    const wsRef = useRef(null);
+    const counterRef = useRef(0); // Ref para evitar stale closure en el contador
+
+    useEffect(() => {
+        function connect() {
+            const ws = new WebSocket(WS_URL);
+            wsRef.current = ws;
+ 
+            ws.onopen = () => {
+                setWsStatus('connected');
+                console.log('[WS] Conectado al servidor de bounding boxes');
+            };
+ 
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (Array.isArray(data.boxes)) {
+                        setBoundingBoxes(data.boxes);
+                    }
+                } catch (err) {
+                    console.error('[WS] Error al parsear mensaje:', err);
+                }
+            };
+ 
+            ws.onerror = (err) => {
+                console.error('[WS] Error:', err);
+                setWsStatus('error');
+            };
+ 
+            ws.onclose = () => {
+                setWsStatus('disconnected');
+                console.warn('[WS] Conexión cerrada. Reintentando en 3s...');
+                // Reconexión automática
+                setTimeout(connect, 3000);
+            };
+        }
+ 
+        connect();
+ 
+        return () => {
+            // Evitar reconexión automática al desmontar el componente
+            if (wsRef.current) {
+                wsRef.current.onclose = null;
+                wsRef.current.close();
+            }
+        };
+    }, []);
+
 
     // Guardar Elementos Creados
     const onCommit =(element) => {
@@ -24,7 +78,7 @@ export default function Canvas() {
     useEffect(() => {
         // Lineas y Rectangulos
         const lines = elements.filter(el => el.type === 'line');
-        const rects = elements.filter(el => el.type === 'rect');
+        const rects = boundingBoxes.filter(el => el.type === 'rect');
 
         const newCollidingIDs = new Set();
 
@@ -49,15 +103,17 @@ export default function Canvas() {
                 //! Método de detección provisional, sugerido mejorar en el futuro
                 if (Konva.Util.haveIntersection(rectBox, lineBox)) {
                     newCollidingIDs.add(line.id);
-                    if (!collidingIDs.has(line.id)) setCounter(counter + 1);
+                    if (!collidingIDs.has(line.id)) {
+                        counterRef.current += 1;
+                        setCounter(counterRef.current);
+                    }
                 }
             });
         });
 
         // Actualizar lineas en colisión
         setCollidingIDs(newCollidingIDs);
-    }, [elements]);
-
+    }, [elements, boundingBoxes]);
 
     const lineTool = useLineTool({ onCommit});      // Herramienta de Linea
     const rectTool = useRectTool({ onCommit });     // Herramienta de Rectangulo
@@ -67,8 +123,6 @@ export default function Canvas() {
         line: lineTool,
         rect: rectTool,
     }
-
-    // Referencia a Herramienta en Uso
     const currentTool = tools[activeTool]
 
     //* Funciones de Creación de Elementos
@@ -110,6 +164,7 @@ export default function Canvas() {
         setElements(newElements);
     }
 
+    // Mover Posicion de Rectangulo
     const updateRect = (e) => {
         const { x, y } = e.target.position();
         setElements(prev => prev.map(el => 
@@ -155,6 +210,23 @@ export default function Canvas() {
         );
     };
 
+    //TODO: Ajustar el diseño de la bounding box
+    const renderBoundingBox = (box) => (
+        <Rect
+            key={box.id}
+            id={box.id}
+            x={box.x}
+            y={box.y}
+            width={box.width}
+            height={box.height}
+            stroke="red"
+            strokeWidth={2}
+            fill="red"
+            opacity={0.3}
+            listening={false} // No interactivas: no bloquean eventos del canvas
+        />
+    );
+
     // Mostrar Preview de Elementos
     const renderPreview = (preview) => {
         if (!preview) return null;
@@ -186,25 +258,36 @@ export default function Canvas() {
         );
     };
 
+    const wsStatusColor = {
+        connected:    '#4ade80',
+        disconnected: '#f87171',
+        error:        '#fb923c',
+    }[wsStatus] ?? '#94a3b8';
+
     return (
         <div id='canvas-container'>
             {/* Menú provisional */}
             <div className='tool-menu'>
-                <button onClick={() => { setActiveTool('line'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
-                <button onClick={() =>{ setActiveTool('rect'); setCanCreateElement(true); setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
-                <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); setCanDeleteElement(false);}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Mover</button>
-                <button onClick={() => { setCanDeleteElement(true);}} style={{ fontWeight: activeTool === 'move' ? 'bold' : 'normal' }}>Borrar</button>
-                <button onClick={() => { setElements([])}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Limpiar</button>
-                <button onClick={() => saveElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Guardar</button>
-                <button onClick={() => loadElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Cargar</button>
-                <br></br>
-                <p>Counter: {counter}</p>
+                <button onClick={() => { setActiveTool('line');  setCanCreateElement(true);  setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Línea</button>
+                <button onClick={() => { setActiveTool('rect');  setCanCreateElement(true);  setCanMoveElements(false); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'rect' ? 'bold' : 'normal' }}>Rectángulo</button>
+                <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true);  setCanDeleteElement(false); }}>Mover</button>
+                <button onClick={() => { setCanDeleteElement(true); }}>Borrar</button>
+                <button onClick={() => setElements([])}>Limpiar</button>
+                <button onClick={saveElementsJSON}>Guardar</button>
+                <button onClick={loadElementsJSON}>Cargar</button>
+                <br />
+                <p>Colisiones: {counter}</p>
+                {/* Indicador de estado WebSocket */}
+                <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ width: 10, height: 10, borderRadius: '50%', background: wsStatusColor, display: 'inline-block' }} />
+                    WS: {wsStatus}
+                </p>
             </div>
-
-            {/* Video */}
+ 
+            {/* Video de fondo */}
             <video className="background-video" src='../public/test.mp4' autoPlay loop muted />
-
-            {/* Area de Dibujo */}
+ 
+            {/* Área de Dibujo */}
             <Stage
                 width={window.innerWidth}
                 height={window.innerHeight}
@@ -213,7 +296,13 @@ export default function Canvas() {
                 onMouseUp={handleMouseUp}
             >
                 <Layer>
+                    {/* Bounding boxes en vivo (capa inferior, no interactivas) */}
+                    {boundingBoxes.map(renderBoundingBox)}
+ 
+                    {/* Elementos dibujados por el usuario */}
                     {elements.map(renderElement)}
+ 
+                    {/* Preview del elemento en construcción */}
                     {renderPreview(currentTool.preview)}
                 </Layer>
             </Stage>

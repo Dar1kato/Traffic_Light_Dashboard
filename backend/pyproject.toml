@@ -8,4 +8,5 @@ dependencies = [
     "fastapi>=0.135.2",
     "pydantic>=2.12.5",
     "uvicorn>=0.42.0",
+    "websockets>=16.0",
 ]
