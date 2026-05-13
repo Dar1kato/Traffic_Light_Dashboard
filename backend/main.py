@@ -26,6 +26,7 @@ class BoundingBoxes(BaseModel):
     boxes: List[Element]
 
 
+# ── API ────────────────────────────────────────────────────────────────────────
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     asyncio.create_task(simulation_loop())
@@ -124,13 +125,14 @@ CANVAS_W = 1280
 CANVAS_H = 720
 
 OFFSET = 200
+# Posición fija X y tamaño de la box simulada
 SIM_BOX_W = 120
 SIM_BOX_H = 80
-SIM_BOX_X = (CANVAS_W // 2 - SIM_BOX_W // 2)    # Centrada horizontalmente
-SIM_SPEED1 = 6                                  # Píxeles por frame
+SIM_BOX_X = (CANVAS_W // 2 - SIM_BOX_W // 2) # Centrada horizontalmente
+SIM_SPEED1 = 6                                 # Píxeles por frame
 SIM_SPEED2 = 4
 SIM_SPEED3 = 5
-SIM_FPS   = 30                                  # Frames por segundo
+SIM_FPS   = 30                                 # Frames por segundo
 
 async def simulation_loop():
     y1 = 0.0

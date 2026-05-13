@@ -277,6 +277,7 @@ export default function Canvas() {
                 <button onClick={loadElementsJSON}>Cargar</button>
                 <br />
                 <p>Colisiones: {counter}</p>
+                
                 {/* Indicador de estado WebSocket */}
                 <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <span style={{ width: 10, height: 10, borderRadius: '50%', background: wsStatusColor, display: 'inline-block' }} />
