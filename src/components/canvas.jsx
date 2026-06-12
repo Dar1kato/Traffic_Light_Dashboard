@@ -5,15 +5,70 @@ import useRectTool from './tools/useRectTool';
 import usePolyTool from './tools/usePolyTool';
 import '../styles/canvas.css';
 import Konva from 'konva';
+import api from '../api/api';
+
+const WS_URL = 'ws://localhost:8000/ws/bounding_boxes';
 
 export default function Canvas() {
     const [activeTool, setActiveTool] = useState('line');               // Herramienta en uso
     const [elements, setElements] = useState([]);                       // Elementos Guardados
+    const [boundingBoxes, setBoundingBoxes] = useState([]);
     const [canMoveElements, setCanMoveElements] = useState(false);      // Mover Elementos
     const [canCreateElement, setCanCreateElement] = useState(true);     // Crear Elementos
     const [canDeleteElement, setCanDeleteElement] = useState(false);    // Borrar Elementos
     const [collidingIDs, setCollidingIDs] = useState(new Set());        // Lineas en Colision
     const [counter, setCounter] = useState(0);                          // Contador de Colisiones Provisional
+    const [wsStatus, setWsStatus] = useState("disconnected");           // Estado del websocket
+
+    // WebSocket
+    const wsRef = useRef(null);
+    const counterRef = useRef(0); // Ref para evitar stale closure en el contador
+
+    useEffect(() => {
+        function connect() {
+            const ws = new WebSocket(WS_URL);
+            wsRef.current = ws;
+ 
+            ws.onopen = () => {
+                setWsStatus('connected');
+                console.log('[WS] Conectado al servidor de bounding boxes');
+            };
+ 
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (Array.isArray(data.boxes)) {
+                        setBoundingBoxes(data.boxes);
+                    }
+                } catch (err) {
+                    console.error('[WS] Error al parsear mensaje:', err);
+                }
+            };
+ 
+            ws.onerror = (err) => {
+                console.error('[WS] Error:', err);
+                setWsStatus('error');
+            };
+ 
+            ws.onclose = () => {
+                setWsStatus('disconnected');
+                console.warn('[WS] Conexión cerrada. Reintentando en 3s...');
+                // Reconexión automática
+                setTimeout(connect, 3000);
+            };
+        }
+ 
+        connect();
+ 
+        return () => {
+            // Evitar reconexión automática al desmontar el componente
+            if (wsRef.current) {
+                wsRef.current.onclose = null;
+                wsRef.current.close();
+            }
+        };
+    }, []);
+
 
 // Guardar Elementos Creados
     const onCommit =(element) => {
@@ -39,7 +94,7 @@ export default function Canvas() {
     useEffect(() => {
         // Lineas, Rectangulos y Poligonos
         const lines = elements.filter(el => el.type === 'line');
-        const rects = elements.filter(el => el.type === 'rect');
+        const rects = boundingBoxes.filter(el => el.type === 'rect');
 
         const newCollidingIDs = new Set();
 
@@ -64,23 +119,27 @@ export default function Canvas() {
                 //! Método de detección provisional, sugerido mejorar en el futuro
                 if (Konva.Util.haveIntersection(rectBox, lineBox)) {
                     newCollidingIDs.add(line.id);
-                    if (!collidingIDs.has(line.id)) setCounter(counter + 1);
+                    if (!collidingIDs.has(line.id)) {
+                        counterRef.current += 1;
+                        setCounter(counterRef.current);
+                    }
                 }
             });
         });
 
         // Actualizar lineas en colisión
         setCollidingIDs(newCollidingIDs);
-    }, [elements]);
+    }, [elements, boundingBoxes]);
 
-   //! Movimiento de Rectangulos - Simular Bounding Boxes
-    const updateRect = (e) => {
-        const { x, y } = e.target.position();
-        setElements(prev => prev.map(el => 
-            el.id === e.target.id() ? { ...el, x, y } : el
-        ));
+    const lineTool = useLineTool({ onCommit});      // Herramienta de Linea
+    const rectTool = useRectTool({ onCommit });     // Herramienta de Rectangulo
+
+    // Diccionario de Herramientas
+    const tools = {
+        line: lineTool,
+        rect: rectTool,
     }
-
+    const currentTool = tools[activeTool]
 
     // Funciones de Creación de Elementos
     const getPos = (e) => e.target.getStage().getPointerPosition();                                 // Posición del Mouse
@@ -89,30 +148,28 @@ export default function Canvas() {
     const handleMouseUp = (e) => { if (canCreateElement) currentTool.onMouseUp(getPos(e)); }        // Evento: Soltar Click
 
 
-    // Gurdar JSON de los Elementos Creados
-    const getElementsJSON = () => {
-        const json = JSON.stringify(elements, null, 2);
-        console.log(json);
+    // Cargar JSON Desde el Server
+    const loadElementsJSON = async () => {
+        try {
+            const response = await api.get("/lines");
+            setElements(response.data.lines);
+        } catch (error) {
+            console.error("Error Fetching: ", error);
+        }
     }
 
-    // Cargar JSON de los Elementos Creados
-    const loadElementsJSON = () => {
-        fetch("elementsData.json")
-            .then(function(response){
-                return response.json();
-            })
-            .then(function(elementsJSON){
-                setElements(elementsJSON);
-            })
+    // Guardar JSON Creado al Server
+    const saveElementsJSON = async () => {
+        try {
+            await api.delete("/lines");
+            for (const element of elements) {
+                await api.post('/lines', element);
+            }
+            console.log("Guardado exitoso");
+        } catch (error) {
+            console.error("Error Posting: ", error);
+        }
     }
-
-    //! Cargado Automatico de Elementos - Habilitar
-    //TODO Habilitar cuando haya conexión al servidor
-    /**
-    useEffect(() => {
-        loadElementsJSON()
-    }, [])
-     */
 
     // Borrar Elementos
     const deleteElement = (e) => {
@@ -178,6 +235,22 @@ export default function Canvas() {
         )
     };
 
+    //TODO: Ajustar el diseño de la bounding box
+    const renderBoundingBox = (box) => (
+        <Rect
+            key={box.id}
+            id={box.id}
+            x={box.x}
+            y={box.y}
+            width={box.width}
+            height={box.height}
+            stroke="blue"
+            strokeWidth={4}
+            fill="transparent"
+            listening={false} // No interactivas: no bloquean eventos del canvas
+        />
+    );
+
     // Mostrar Preview de Elementos
     const renderPreview = (preview) => {
         if (!preview) return null;
@@ -219,6 +292,12 @@ export default function Canvas() {
         )
     };
 
+    const wsStatusColor = {
+        connected:    '#4ade80',
+        disconnected: '#f87171',
+        error:        '#fb923c',
+    }[wsStatus] ?? '#94a3b8';
+
     return (
         <div id='canvas-container'>
             {/* Menú provisional */}
@@ -234,11 +313,11 @@ export default function Canvas() {
                 <br></br>
                 <p>Counter: {counter}</p>
             </div>
-
-            {/* Video */}
+ 
+            {/* Video de fondo */}
             <video className="background-video" src='../public/test.mp4' autoPlay loop muted />
-
-            {/* Area de Dibujo */}
+ 
+            {/* Área de Dibujo */}
             <Stage
                 width={window.innerWidth}
                 height={window.innerHeight}
@@ -247,7 +326,13 @@ export default function Canvas() {
                 onMouseUp={handleMouseUp}
             >
                 <Layer>
+                    {/* Bounding boxes en vivo (capa inferior, no interactivas) */}
+                    {boundingBoxes.map(renderBoundingBox)}
+ 
+                    {/* Elementos dibujados por el usuario */}
                     {elements.map(renderElement)}
+ 
+                    {/* Preview del elemento en construcción */}
                     {renderPreview(currentTool.preview)}
                 </Layer>
             </Stage>
