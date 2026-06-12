@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Stage, Layer, Rect, Arrow, Line } from 'react-konva';
 import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
@@ -130,16 +130,6 @@ export default function Canvas() {
         // Actualizar lineas en colisión
         setCollidingIDs(newCollidingIDs);
     }, [elements, boundingBoxes]);
-
-    const lineTool = useLineTool({ onCommit});      // Herramienta de Linea
-    const rectTool = useRectTool({ onCommit });     // Herramienta de Rectangulo
-
-    // Diccionario de Herramientas
-    const tools = {
-        line: lineTool,
-        rect: rectTool,
-    }
-    const currentTool = tools[activeTool]
 
     // Funciones de Creación de Elementos
     const getPos = (e) => e.target.getStage().getPointerPosition();                                 // Posición del Mouse
