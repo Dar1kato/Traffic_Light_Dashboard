@@ -3,9 +3,14 @@ import { Stage, Layer, Rect, Arrow, Line } from 'react-konva';
 import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
 import usePolyTool from './tools/usePolyTool';
+import { 
+    deleteElement,
+    saveElements,
+    loadElements
+
+ } from '../logic/canvas';
 import '../styles/canvas.css';
-import Konva from 'konva';
-import api from '../api/api';
+import { getCollidingLineIDs } from '../logic/canvas';
 
 const WS_URL = 'ws://localhost:8000/ws/bounding_boxes';
 
@@ -23,6 +28,7 @@ export default function Canvas() {
     // WebSocket
     const wsRef = useRef(null);
     const counterRef = useRef(0); // Ref para evitar stale closure en el contador
+    const collidingIDsRef = useRef(new Set());
 
     useEffect(() => {
         function connect() {
@@ -92,42 +98,18 @@ export default function Canvas() {
     
     //! Detección de Colisiones - Simular Bounding Boxes
     useEffect(() => {
-        // Lineas, Rectangulos y Poligonos
-        const lines = elements.filter(el => el.type === 'line');
-        const rects = boundingBoxes.filter(el => el.type === 'rect');
+        const newCollidingIDs = getCollidingLineIDs(elements, boundingBoxes);
+        const newlyCollidingCount = [...newCollidingIDs].filter(
+            id => !collidingIDsRef.current.has(id)
+        ).length;
 
-        const newCollidingIDs = new Set();
-
-        // Calcular bounding box de una línea a partir de sus puntos
-        const getLineBoundingBox = (line) => {
-            const [x1, y1, x2, y2] = line.points;
-            return {
-                x: Math.min(x1, x2),
-                y: Math.min(y1, y2),
-                width: Math.abs(x2 - x1),
-                height: Math.abs(y2 - y1),
-            };
-        };
-
-        // Obtener cada linea y reactagulo
-        rects.forEach(rect => {
-            const rectBox = { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
-
-            lines.forEach(line => {
-                const lineBox = getLineBoundingBox(line);
-
-                //! Método de detección provisional, sugerido mejorar en el futuro
-                if (Konva.Util.haveIntersection(rectBox, lineBox)) {
-                    newCollidingIDs.add(line.id);
-                    if (!collidingIDs.has(line.id)) {
-                        counterRef.current += 1;
-                        setCounter(counterRef.current);
-                    }
-                }
-            });
-        });
+        if (newlyCollidingCount > 0) {
+            counterRef.current += newlyCollidingCount;
+            setCounter(counterRef.current);
+        }
 
         // Actualizar lineas en colisión
+        collidingIDsRef.current = newCollidingIDs;
         setCollidingIDs(newCollidingIDs);
     }, [elements, boundingBoxes]);
 
@@ -139,35 +121,23 @@ export default function Canvas() {
 
 
     // Cargar JSON Desde el Server
-    const loadElementsJSON = async () => {
-        try {
-            const response = await api.get("/lines");
-            setElements(response.data.lines);
-        } catch (error) {
-            console.error("Error Fetching: ", error);
+    const handleLoadElements = async () => {
+        const loadedElements = await loadElements();
+        if (Array.isArray(loadedElements)) {
+            setElements(loadedElements);
         }
     }
 
     // Guardar JSON Creado al Server
-    const saveElementsJSON = async () => {
-        try {
-            await api.delete("/lines");
-            for (const element of elements) {
-                await api.post('/lines', element);
-            }
-            console.log("Guardado exitoso");
-        } catch (error) {
-            console.error("Error Posting: ", error);
-        }
+    const handleSaveElements = async () => {
+        saveElements(elements)
     }
 
     // Borrar Elementos
-    const deleteElement = (e) => {
+    const handleDeleteElement = (item) => {
         if (!canDeleteElement) return;
 
-        const id = e.target.id();
-        const newElements = elements.filter((element) => element.id  !== id);
-        setElements(newElements);
+        setElements(deleteElement(elements, item));
     }
  
     // Mostrar Elementos
@@ -182,10 +152,10 @@ export default function Canvas() {
                 id={el.id} 
                 points={el.points} 
                 pointerAtBeginning={true} 
-                stroke="blue" 
+                stroke={isColliding ? 'yellow' : 'blue'}
                 strokeWidth={4} lineCap="round" 
                 draggable={canMoveElements} 
-                onClick={deleteElement}
+                onClick={handleDeleteElement}
             />
         );
 
@@ -203,7 +173,7 @@ export default function Canvas() {
                 fill="green"
                 opacity={0.3} 
                 draggable={canMoveElements} 
-                onClick={deleteElement} 
+                onClick={handleDeleteElement} 
                 onDragEnd={updateRect}
                 onMouseEnter={() => setHoveredID(el.id)}
                 onMouseLeave={() => setHoveredID(null)}
@@ -219,7 +189,7 @@ export default function Canvas() {
                 stroke="dark-grey"
                 opacity={0.6}
                 draggable={canMoveElements}
-                onClick={deleteElement}
+                onClick={handleDeleteElement}
                 closed
             />
         )
@@ -282,12 +252,6 @@ export default function Canvas() {
         )
     };
 
-    const wsStatusColor = {
-        connected:    '#4ade80',
-        disconnected: '#f87171',
-        error:        '#fb923c',
-    }[wsStatus] ?? '#94a3b8';
-
     return (
         <div id='canvas-container'>
             {/* Menú provisional */}
@@ -298,8 +262,8 @@ export default function Canvas() {
                 <button onClick={() => { setCanCreateElement(false); setCanMoveElements(true); setCanDeleteElement(false); }} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Mover</button>
                 <button onClick={() => { setCanDeleteElement(true); setCanCreateElement(false); setCanMoveElements(false); }} style={{ fontWeight: activeTool === 'move' ? 'bold' : 'normal' }}>Borrar</button>
                 <button onClick={() => { setElements([])}} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Limpiar</button>
-                <button onClick={() => getElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Guardar</button>
-                <button onClick={() => loadElementsJSON()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Cargar</button>
+                <button onClick={() => handleSaveElements()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Guardar</button>
+                <button onClick={() => handleLoadElements()} style={{ fontWeight: activeTool === 'line' ? 'bold' : 'normal' }}>Cargar</button>
                 <br></br>
                 <p>Counter: {counter}</p>
             </div>

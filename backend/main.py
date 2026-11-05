@@ -148,7 +148,7 @@ async def simulation_loop():
     
     y2 = 0.0
     box2 = Element(**{
-        "id":    "sim-box-0",
+        "id":    "sim-box-1",
         "class": "bbox",
         "type":  "rect",
         "x":     float(SIM_BOX_X + OFFSET * 2),
@@ -159,7 +159,7 @@ async def simulation_loop():
     
     y3 = 0.0
     box3 = Element(**{
-        "id":    "sim-box-0",
+        "id":    "sim-box-2",
         "class": "bbox",
         "type":  "rect",
         "x":     float(SIM_BOX_X + OFFSET * 3),
