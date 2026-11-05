@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
-import Marker from './marker';
+import Marker from './Marker';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '../styles/map.css';
 

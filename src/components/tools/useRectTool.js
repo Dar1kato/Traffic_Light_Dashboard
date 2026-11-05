@@ -35,6 +35,7 @@ export default function useRectTool({ onCommit }) {
         if (area > 400 || area < -400) {
             onCommit({
                 id: crypto.randomUUID(),
+                class: 'rect-base',
                 type: 'rect',
                 x: startPos.current.x,
                 y: startPos.current.y,

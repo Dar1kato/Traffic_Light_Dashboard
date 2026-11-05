@@ -25,6 +25,7 @@ export default function usePolyTool({ onCommit }) {
             console.log("puntos al cerrar: ", points);
             onCommit({
                 id: crypto.randomUUID(),
+                class: 'poly-base',
                 type: 'poly',
                 points: points
             });

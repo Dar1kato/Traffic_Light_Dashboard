@@ -1,13 +1,20 @@
-.app-container {
-  display: flex;
-  min-height: 100vh;
+.live-main {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  padding: 16px;
 }
 
-.side-menu-overlay {
-  flex-shrink: 0;
-  width: 250px;
+.live-workspace { min-height: 0; flex: 1; }
+
+@media (max-width: 820px) {
+  .live-main { height: calc(100vh - 68px); }
 }
 
-.canvas-section {
-  flex: 1;
+@media (max-width: 560px) {
+  .live-main {
+    height: calc(100vh - 60px);
+    min-height: 0;
+    padding: 10px;
+  }
 }

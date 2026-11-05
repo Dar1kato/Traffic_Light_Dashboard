@@ -10,7 +10,7 @@ class Element(BaseModel):
     id: str
     class_name: str = Field(alias="class")
     type: str
-    points: List[int] = []
+    points: List[float] = Field(default_factory=list)
     x: Optional[float] = None
     y: Optional[float] = None
     width: Optional[float] = None

@@ -1,16 +1,16 @@
-import Canvas from "../components/canvas";
-import SideMenu from "../components/sideMenu";
-import '../styles/LiveVideo.css'
+import Canvas from '../components/Canvas';
+import SideMenu from '../components/SideMenu';
+import '../styles/LiveVideo.css';
 
 export default function LiveVideo() {
     return (
-        <div className="app-container">
-            <div className="side-menu-overlay">
-                <SideMenu />
-            </div>
-            <div className="canvas-section">
+        <div className="app-shell">
+            <SideMenu />
+            <main className="app-main live-main">
+                <section className="live-workspace" aria-label="Vista y herramientas de cámara">
                 <Canvas />
-            </div>
+                </section>
+            </main>
         </div>
-    )
+    );
 }
