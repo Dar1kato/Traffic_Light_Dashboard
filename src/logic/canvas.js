@@ -1,6 +1,58 @@
 import Konva from 'konva';
 import api from '../api/api';
 
+const WS_URL = 'ws://localhost:8000/ws/bounding_boxes';
+
+export function connectToBackend(wsRef, setBoundingBoxes) {
+    let reconnectTimer;
+    let shouldReconnect = true;
+
+    const connect = () => {
+        if (!shouldReconnect) return;
+
+        const ws = new WebSocket(WS_URL);
+        wsRef.current = ws;
+
+        ws.onopen = () => {
+            console.log('[WS] Conectado al servidor de bounding boxes');
+        };
+
+        ws.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                if (Array.isArray(data.boxes)) {
+                    setBoundingBoxes(data.boxes);
+                }
+            } catch (err) {
+                console.error('[WS] Error al parsear mensaje:', err);
+            }
+        };
+
+        ws.onerror = (err) => {
+            console.error('[WS] Error:', err);
+        };
+
+        ws.onclose = () => {
+            if (!shouldReconnect) return;
+            console.warn('[WS] Conexión cerrada. Reintentando en 3s...');
+            reconnectTimer = setTimeout(connect, 3000);
+        };
+    };
+
+    connect();
+
+    return () => {
+        shouldReconnect = false;
+        clearTimeout(reconnectTimer);
+
+        if (wsRef.current) {
+            wsRef.current.onclose = null;
+            wsRef.current.close();
+            wsRef.current = null;
+        }
+    };
+}
+ 
 
 export function getCollidingLineIDs(elements, boundingBoxes) {
     const lines = elements.filter(element => element.type === 'line');

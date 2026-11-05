@@ -3,88 +3,42 @@ import { Stage, Layer, Rect, Arrow, Line } from 'react-konva';
 import useLineTool from './tools/useLineTool';
 import useRectTool from './tools/useRectTool';
 import usePolyTool from './tools/usePolyTool';
+import useCanvasElements from './tools/useCanvasElements';
 import { 
     deleteElement,
     saveElements,
-    loadElements
+    loadElements,
+    connectToBackend,
 
  } from '../logic/canvas';
 import '../styles/canvas.css';
 import { getCollidingLineIDs } from '../logic/canvas';
 
-const WS_URL = 'ws://localhost:8000/ws/bounding_boxes';
-
 export default function Canvas() {
     const [activeTool, setActiveTool] = useState('line');               // Herramienta en uso
-    const [elements, setElements] = useState([]);                       // Elementos Guardados
+    const { elements, setElements, onCommit } = useCanvasElements();
     const [boundingBoxes, setBoundingBoxes] = useState([]);
     const [canMoveElements, setCanMoveElements] = useState(false);      // Mover Elementos
     const [canCreateElement, setCanCreateElement] = useState(true);     // Crear Elementos
     const [canDeleteElement, setCanDeleteElement] = useState(false);    // Borrar Elementos
     const [collidingIDs, setCollidingIDs] = useState(new Set());        // Lineas en Colision
     const [counter, setCounter] = useState(0);                          // Contador de Colisiones Provisional
-    const [wsStatus, setWsStatus] = useState("disconnected");           // Estado del websocket
 
     // WebSocket
     const wsRef = useRef(null);
     const counterRef = useRef(0); // Ref para evitar stale closure en el contador
     const collidingIDsRef = useRef(new Set());
 
-    useEffect(() => {
-        function connect() {
-            const ws = new WebSocket(WS_URL);
-            wsRef.current = ws;
- 
-            ws.onopen = () => {
-                setWsStatus('connected');
-                console.log('[WS] Conectado al servidor de bounding boxes');
-            };
- 
-            ws.onmessage = (event) => {
-                try {
-                    const data = JSON.parse(event.data);
-                    if (Array.isArray(data.boxes)) {
-                        setBoundingBoxes(data.boxes);
-                    }
-                } catch (err) {
-                    console.error('[WS] Error al parsear mensaje:', err);
-                }
-            };
- 
-            ws.onerror = (err) => {
-                console.error('[WS] Error:', err);
-                setWsStatus('error');
-            };
- 
-            ws.onclose = () => {
-                setWsStatus('disconnected');
-                console.warn('[WS] Conexión cerrada. Reintentando en 3s...');
-                // Reconexión automática
-                setTimeout(connect, 3000);
-            };
-        }
- 
-        connect();
- 
-        return () => {
-            // Evitar reconexión automática al desmontar el componente
-            if (wsRef.current) {
-                wsRef.current.onclose = null;
-                wsRef.current.close();
-            }
-        };
-    }, []);
+    // Funciones de Creación de Elementos
+    const getPos = (e) => e.target.getStage().getPointerPosition();                                 // Posición del Mouse
+    const handleMouseDown = (e) => { if (canCreateElement) currentTool.onMouseDown(getPos(e)); }    // Evento: Click Abajo
+    const handleMouseMove = (e) => {  if (canCreateElement) currentTool.onMouseMove(getPos(e)); }   // Evento: Mover Mouse
+    const handleMouseUp = (e) => { if (canCreateElement) currentTool.onMouseUp(getPos(e)); }        // Evento: Soltar Click
 
-
-// Guardar Elementos Creados
-    const onCommit =(element) => {
-        setElements(prev => [...prev, element]);
-    }
-
+    // Hooks de Herramientas
     const lineTool = useLineTool({ onCommit });     // Herramienta de Linea
     const rectTool = useRectTool({ onCommit });     // Herramienta de Rectangulo
     const polyTool = usePolyTool({ onCommit });     // Herramienta de Poligono
-
 
     // Diccionario de Herramientas
     const tools = {
@@ -93,8 +47,12 @@ export default function Canvas() {
         poly: polyTool,
     }
 
-    const currentTool = tools[activeTool]           // Referencia a Herramienta en Uso
+    // Referencia a Herramienta en Uso
+    const currentTool = tools[activeTool]
 
+    useEffect(() => {
+        return connectToBackend(wsRef, setBoundingBoxes);
+    }, []);
     
     //! Detección de Colisiones - Simular Bounding Boxes
     useEffect(() => {
@@ -112,13 +70,7 @@ export default function Canvas() {
         collidingIDsRef.current = newCollidingIDs;
         setCollidingIDs(newCollidingIDs);
     }, [elements, boundingBoxes]);
-
-    // Funciones de Creación de Elementos
-    const getPos = (e) => e.target.getStage().getPointerPosition();                                 // Posición del Mouse
-    const handleMouseDown = (e) => { if (canCreateElement) currentTool.onMouseDown(getPos(e)); }    // Evento: Click Abajo
-    const handleMouseMove = (e) => {  if (canCreateElement) currentTool.onMouseMove(getPos(e)); }   // Evento: Mover Mouse
-    const handleMouseUp = (e) => { if (canCreateElement) currentTool.onMouseUp(getPos(e)); }        // Evento: Soltar Click
-
+    
 
     // Cargar JSON Desde el Server
     const handleLoadElements = async () => {
@@ -174,7 +126,6 @@ export default function Canvas() {
                 opacity={0.3} 
                 draggable={canMoveElements} 
                 onClick={handleDeleteElement} 
-                onDragEnd={updateRect}
                 onMouseEnter={() => setHoveredID(el.id)}
                 onMouseLeave={() => setHoveredID(null)}
             />
